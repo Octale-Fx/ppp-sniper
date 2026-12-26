@@ -13,15 +13,19 @@ input{width:100%;box-sizing:border-box;padding:12px;margin:6px 0;border-radius:8
 .box{background:#151515;border:1px solid gold;border-radius:14px;padding:14px;margin-top:16px;color:#fff}
 label{display:block;color:#fff;margin-top:10px}
 </style></head><body>
-<h1>🎯 PPP SNIPER MASTER</h1><p class="sub">Patience • Points • Profit</p><img src="IMG-20261227-WA4735.jpg" style="width:100%;max-width:420px;border-radius:18px;margin:10px auto;display:block">
-<canvas id="goldChart" width="380" height="220" style="width:100%;max-width:420px;background:#080a0c;border:2px solid gold;border-radius:16px;display:block;margin:auto"></canvas>
+<h1>🎯 PPP SNIPER MASTER</h1><p class="sub">Patience • Points • Profit</p><div id="welcome" style="position:fixed;inset:0;background:#050505;z-index:9999;overflow:auto;text-align:center;padding:14px">
+<img src="IMG-20261227-WA4735.jpg" style="width:100%;max-width:430px;border-radius:20px">
+<canvas id="splashChart" width="380" height="220" style="width:100%;max-width:430px;background:#080a0c;border:2px solid gold;border-radius:16px;margin-top:12px"></canvas>
+<button onclick="document.getElementById('welcome').remove()" style="display:block;width:100%;max-width:430px;margin:16px auto;padding:16px;background:gold;color:#000;font-weight:900;font-size:18px;border:0;border-radius:14px">ENTER PPP SNIPER 🎯</button>
+<p style="color:#ffd700">Patience • Points • Profit</p>
+</div>
 <script>
-const gc=document.getElementById('goldChart'),gx=gc.getContext('2d');let gp=2650,cd=[];
-for(let i=0;i<28;i++){let o=gp;gp+=(Math.random()<.72?1:-.5)*(1+Math.random()*3);cd.push({o,c:gp,h:Math.max(o,gp)+1,l:Math.min(o,gp)-1})}
-function gd(){gx.clearRect(0,0,380,220);let a=cd.flatMap(k=>[k.h,k.l]),mn=Math.min(...a)-2,mx=Math.max(...a)+2,Y=v=>205-(v-mn)/(mx-mn)*165;gx.strokeStyle='#333';for(let i=0;i<4;i++){gx.beginPath();gx.moveTo(0,45+i*45);gx.lineTo(380,45+i*45);gx.stroke()}cd.forEach((k,i)=>{let p=8+i*13;gx.strokeStyle=gx.fillStyle=k.c>=k.o?'#00e676':'#ff1744';gx.beginPath();gx.moveTo(p+4,Y(k.h));gx.lineTo(p+4,Y(k.l));gx.stroke();gx.fillRect(p,Y(Math.max(k.o,k.c)),8,Math.max(3,Math.abs(Y(k.o)-Y(k.c))))});gx.fillStyle='#ffd700';gx.font='bold 15px Arial';gx.fillText('XAUUSD '+gp.toFixed(2)+' LIVE',12,22)}
-setInterval(()=>{let k=cd[27];gp+=(Math.random()<.7?1:-.6)*Math.random()*1.4;k.c=gp;k.h=Math.max(k.h,gp);k.l=Math.min(k.l,gp);gd()},280);
-setInterval(()=>{cd.shift();cd.push({o:gp,c:gp,h:gp,l:gp})},1400);gd();
-                           </script>
+const sc=document.getElementById('splashChart'),sx=sc.getContext('2d');let sp=2650,sd=[];
+for(let i=0;i<28;i++){let o=sp;sp+=(Math.random()<.72?1:-.5)*(1+Math.random()*3);sd.push({o,c:sp,h:Math.max(o,sp)+1,l:Math.min(o,sp)-1})}
+function sdraw(){sx.clearRect(0,0,380,220);let a=sd.flatMap(k=>[k.h,k.l]),mn=Math.min(...a)-2,mx=Math.max(...a)+2,Y=v=>205-(v-mn)/(mx-mn)*165;sx.strokeStyle='#333';for(let i=0;i<4;i++){sx.beginPath();sx.moveTo(0,45+i*45);sx.lineTo(380,45+i*45);sx.stroke()}sd.forEach((k,i)=>{let p=8+i*13;sx.strokeStyle=sx.fillStyle=k.c>=k.o?'#00e676':'#ff1744';sx.beginPath();sx.moveTo(p+4,Y(k.h));sx.lineTo(p+4,Y(k.l));sx.stroke();sx.fillRect(p,Y(Math.max(k.o,k.c)),8,Math.max(3,Math.abs(Y(k.o)-Y(k.c))))});sx.fillStyle='#ffd700';sx.font='bold 15px Arial';sx.fillText('XAUUSD '+sp.toFixed(2)+' LIVE',12,22)}
+setInterval(()=>{let k=sd[27];sp+=(Math.random()<.7?1:-.6)*Math.random()*1.4;k.c=sp;k.h=Math.max(k.h,sp);k.l=Math.min(k.l,sp);sdraw()},280);
+setInterval(()=>{sd.shift();sd.push({o:sp,c:sp,h:sp,l:sp})},1400);sdraw();
+</script>
 <div class="box"><label>🔑 TwelveData API Key</label>
 <input id="keyInput" type="password" placeholder="Paste API key here">
 <button onclick="saveKey()">SAVE KEY</button></div>
