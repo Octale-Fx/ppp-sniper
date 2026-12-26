@@ -1,39 +1,50 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>PPP SNIPER</title>
+<html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PPP SNIPER MASTER</title>
 <style>
-body{margin:0;background:#050505;color:#fff;font-family:Arial}
-header{padding:22px;text-align:center;border-bottom:2px solid #d4af37}
-h1{color:#d4af37;margin:0;letter-spacing:3px}
-.sub{color:#aaa;font-size:13px}
-.card{margin:14px;padding:16px;background:#111;border:1px solid #d4af37;border-radius:16px}
-.row{display:flex;justify-content:space-between;align-items:center}
-.pair{font-size:20px;font-weight:bold}
-.wait{color:#d4af37;font-weight:bold}
-.small{color:#bbb;font-size:13px;line-height:1.6}
-button{width:100%;padding:14px;background:#d4af37;border:0;border-radius:12px;font-weight:bold;font-size:16px}
-input{width:100%;padding:12px;margin:8px 0;border-radius:10px;border:1px solid #d4af37;background:#000;color:#fff;box-sizing:border-box}
+body{background:#0a0a0a;color:#f5d76e;font-family:Arial;margin:0;padding:16px}
+h1{text-align:center;color:gold}.sub{text-align:center;color:#ccc}
+button{background:gold;border:0;padding:12px;border-radius:10px;font-weight:bold;width:100%;margin:8px 0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.card{background:#151515;border:1px solid gold;border-radius:14px;padding:14px;color:#fff}
+.pair{color:gold;font-size:20px;font-weight:bold}.sig{font-size:22px;font-weight:bold}
+.buy{color:#00e676}.sell{color:#ff5252}.wait{color:#ffca28}
+input{width:90%;padding:10px;margin:6px 0;border-radius:8px}
+.box{background:#151515;border:1px solid gold;border-radius:14px;padding:14px;margin-top:16px;color:#fff}
 </style></head><body>
-<header><h1>PPP SNIPER</h1><div class="sub">MASTER Scanner • 15M • 1:3 Plan</div></header>
-<div id="pairs"></div>
-<div class="card"><h3 style="color:#d4af37">Lot Calculator</h3>
-<label>Account $</label><input id="bal" type="number" value="50">
-<label>Risk %</label><input id="risk" type="number" value="2">
-<label>SL pips</label><input id="sl" type="number" value="30">
-<button onclick="calc()">CALCULATE LOT</button><p id="out"></p></div>
+<h1>🎯 PPP SNIPER MASTER</h1><p class="sub">Patience • Points • Profit</p>
+<button onclick="setKey()">🔑 SET API KEY</button>
+<button onclick="scan()">🔄 SCAN MARKET M15</button>
+<p id="status" class="sub">Tap SCAN. Market closed weekend = last candles.</p>
+<div class="grid" id="grid"></div>
+<div class="box"><h3>🧮 Lot Calculator</h3>
+Balance $<input id="bal" type="number" value="50">
+Risk %<input id="risk" type="number" value="2">
+SL pips<input id="sl" type="number" value="30">
+<button onclick="calc()">CALCULATE</button><p id="out"></p></div>
 <script>
-const data=[
-["XAUUSD","Gold","32.3% • 31 trades • $198.54"],
-["USDCAD","US Dollar / CAD","35.5% • 31 trades • $8.84"],
-["GBPJPY","Pound / Yen","30.6% • 36 trades • $8.07"],
-["GBPUSD","Pound / Dollar","35.3% • 34 trades • $7.86"],
-["EURUSD","Euro / Dollar","33.3% • 33 trades • $4.85"],
-["AUDUSD","Aussie / Dollar","32.0% • 25 trades • $3.18"]];
-document.getElementById("pairs").innerHTML=data.map(d=>`
-<div class="card"><div class="row"><span class="pair">${d[0]}</span><span class="wait">WAIT</span></div>
-<div class="small">${d[1]}<br>Trend: -- • ADX: -- • EMA: --<br>FVG: -- • CHoCH: -- • Zone: --<br>Backtest: ${d[2]}<br>Entry: -- SL: -- TP: --</div></div>`).join("");
-function calc(){let b=+bal.value,r=+risk.value,s=+sl.value;
-let riskMoney=b*r/100,lot=riskMoney/(s*10);
-out.innerHTML="Risk: $"+riskMoney.toFixed(2)+" • Lot: "+lot.toFixed(3)+" (use 0.01 minimum check)";}
+const pairs=[["XAUUSD","XAU/USD"],["EURUSD","EUR/USD"],["GBPUSD","GBP/USD"],["USDJPY","USD/JPY"],["GBPJPY","GBP/JPY"],["BTCUSD","BTC/USD"]];
+grid.innerHTML=pairs.map(p=>`<div class="card"><div class="pair">${p[0]}</div><div class="sig wait" id="s${p[0]}">WAIT</div><div id="d${p[0]}">Trend --<br>EMA --<br>ADX --</div></div>`).join("");
+function setKey(){let k=prompt("Paste TwelveData API key. Saved on this phone only.");if(k){localStorage.setItem("tdkey",k.trim());status.textContent="Key saved ✅ Tap SCAN";}}
+function ema(a,n){let k=2/(n+1),e=a[0];for(let i=1;i<a.length;i++)e=a[i]*k+e*(1-k);return e;}
+function adx(h,l,c,n=14){let tr=[],p=[],m=[];for(let i=1;i<c.length;i++){tr.push(Math.max(h[i]-l[i],Math.abs(h[i]-c[i-1]),Math.abs(l[i]-c[i-1])));let up=h[i]-h[i-1],dn=l[i-1]-l[i];p.push(up>dn&&up>0?up:0);m.push(dn>up&&dn>0?dn:0);}
+let sm=a=>{let s=a.slice(0,n).reduce((x,y)=>x+y,0);let r=[s];for(let i=n;i<a.length;i++){s=s-s/n+a[i];r.push(s);}return r;};
+let T=sm(tr),P=sm(p),M=sm(m),dx=[];for(let i=0;i<T.length;i++){let pd=100*P[i]/T[i],md=100*M[i]/T[i];dx.push(100*Math.abs(pd-md)/(pd+md||1));}
+return dx.slice(-n).reduce((x,y)=>x+y,0)/n;}
+async function scan(){let key=localStorage.getItem("tdkey");if(!key){alert("Set API key first");return;}
+status.textContent="Scanning 6 pairs... wait 10 sec";
+for(let [name,sym] of pairs){try{
+let r=await fetch(`https://api.twelvedata.com/time_series?symbol=${sym}&interval=15min&outputsize=100&apikey=${key}`);
+let j=await r.json();if(!j.values)throw j.message||"No data";
+let v=j.values.reverse(),c=v.map(x=>+x.close),h=v.map(x=>+x.high),l=v.map(x=>+x.low);
+let e20=ema(c,20),e50=ema(c,50),a=adx(h,l,c),price=c[c.length-1];
+let trend=e20>e50?"BULLISH 📈":"BEARISH 📉";
+let sig=a<20?"WAIT":(e20>e50?"BUY WATCH":"SELL WATCH");
+let el=document.getElementById("s"+name);el.textContent=sig;el.className="sig "+(sig.includes("BUY")?"buy":sig.includes("SELL")?"sell":"wait");
+document.getElementById("d"+name).innerHTML=`Price ${price}<br>Trend ${trend}<br>EMA20 ${e20.toFixed(4)}<br>EMA50 ${e50.toFixed(4)}<br>ADX ${a.toFixed(1)}`;
+}catch(e){document.getElementById("d"+name).textContent="Error: "+e;}
+await new Promise(r=>setTimeout(r,1000));}
+status.textContent="Scan done ✅ "+new Date().toLocaleTimeString();}
+function calc(){let riskAmt=bal.value*risk.value/100;let lot=riskAmt/(sl.value*10);
+out.innerHTML=`Risk $${riskAmt.toFixed(2)}<br>Lot ${lot.toFixed(3)}`+(lot<0.01?`<br>⚠️ Below 0.01 minimum, use 0.01 = risk $${(0.01*sl.value*10).toFixed(2)}`:"");}
 </script></body></html>
