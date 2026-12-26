@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PPP SNIPER</title>
+<style>
+body{margin:0;background:#050505;color:#fff;font-family:Arial}
+header{padding:22px;text-align:center;border-bottom:2px solid #d4af37}
+h1{color:#d4af37;margin:0;letter-spacing:3px}
+.sub{color:#aaa;font-size:13px}
+.card{margin:14px;padding:16px;background:#111;border:1px solid #d4af37;border-radius:16px}
+.row{display:flex;justify-content:space-between;align-items:center}
+.pair{font-size:20px;font-weight:bold}
+.wait{color:#d4af37;font-weight:bold}
+.small{color:#bbb;font-size:13px;line-height:1.6}
+button{width:100%;padding:14px;background:#d4af37;border:0;border-radius:12px;font-weight:bold;font-size:16px}
+input{width:100%;padding:12px;margin:8px 0;border-radius:10px;border:1px solid #d4af37;background:#000;color:#fff;box-sizing:border-box}
+</style></head><body>
+<header><h1>PPP SNIPER</h1><div class="sub">MASTER Scanner • 15M • 1:3 Plan</div></header>
+<div id="pairs"></div>
+<div class="card"><h3 style="color:#d4af37">Lot Calculator</h3>
+<label>Account $</label><input id="bal" type="number" value="50">
+<label>Risk %</label><input id="risk" type="number" value="2">
+<label>SL pips</label><input id="sl" type="number" value="30">
+<button onclick="calc()">CALCULATE LOT</button><p id="out"></p></div>
+<script>
+const data=[
+["XAUUSD","Gold","32.3% • 31 trades • $198.54"],
+["USDCAD","US Dollar / CAD","35.5% • 31 trades • $8.84"],
+["GBPJPY","Pound / Yen","30.6% • 36 trades • $8.07"],
+["GBPUSD","Pound / Dollar","35.3% • 34 trades • $7.86"],
+["EURUSD","Euro / Dollar","33.3% • 33 trades • $4.85"],
+["AUDUSD","Aussie / Dollar","32.0% • 25 trades • $3.18"]];
+document.getElementById("pairs").innerHTML=data.map(d=>`
+<div class="card"><div class="row"><span class="pair">${d[0]}</span><span class="wait">WAIT</span></div>
+<div class="small">${d[1]}<br>Trend: -- • ADX: -- • EMA: --<br>FVG: -- • CHoCH: -- • Zone: --<br>Backtest: ${d[2]}<br>Entry: -- SL: -- TP: --</div></div>`).join("");
+function calc(){let b=+bal.value,r=+risk.value,s=+sl.value;
+let riskMoney=b*r/100,lot=riskMoney/(s*10);
+out.innerHTML="Risk: $"+riskMoney.toFixed(2)+" • Lot: "+lot.toFixed(3)+" (use 0.01 minimum check)";}
+</script></body></html>
