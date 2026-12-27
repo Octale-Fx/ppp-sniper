@@ -24,7 +24,7 @@ const sc=document.getElementById('splashChart'),sx=sc.getContext('2d');let sp=26
 for(let i=0;i<28;i++){let o=sp;sp+=(Math.random()<.72?1:-.5)*(1+Math.random()*3);sd.push({o,c:sp,h:Math.max(o,sp)+1,l:Math.min(o,sp)-1})}
 function sdraw(){sx.clearRect(0,0,380,220);let a=sd.flatMap(k=>[k.h,k.l]),mn=Math.min(...a)-2,mx=Math.max(...a)+2,Y=v=>205-(v-mn)/(mx-mn)*165;sx.strokeStyle='#333';for(let i=0;i<4;i++){sx.beginPath();sx.moveTo(0,45+i*45);sx.lineTo(380,45+i*45);sx.stroke()}sd.forEach((k,i)=>{let p=8+i*13;sx.strokeStyle=sx.fillStyle=k.c>=k.o?'#00e676':'#ff1744';sx.beginPath();sx.moveTo(p+4,Y(k.h));sx.lineTo(p+4,Y(k.l));sx.stroke();sx.fillRect(p,Y(Math.max(k.o,k.c)),8,Math.max(3,Math.abs(Y(k.o)-Y(k.c))))});sx.fillStyle='#ffd700';sx.font='bold 15px Arial';sx.fillText('XAUUSD '+sp.toFixed(2)+' LIVE',12,22)}
 setInterval(()=>{let k=sd[27];sp+=(Math.random()<.7?1:-.6)*Math.random()*1.4;k.c=sp;k.h=Math.max(k.h,sp);k.l=Math.min(k.l,sp);sdraw()},280);
-</script></body></html>
+
 setInterval(()=>{sd.shift();sd.push({o:sp,c:sp,h:sp,l:sp})},1400);sdraw();
 </script><script>
 const w=document.getElementById('welcome'),wi=w.querySelector('img'),wc=document.getElementById('splashChart'),wb=w.querySelector('button'),wp=w.querySelector('p');
