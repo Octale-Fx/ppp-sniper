@@ -3,36 +3,23 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>PPP Sniper v11</title>
+<title>PPP Sniper v12</title>
 <style>
-body{margin:0;font-family:Arial,sans-serif;background:#050505;color:#eee;padding:16px}
-h1{color:#00e676;text-align:center;margin:8px 0 2px}
+body{margin:0;font-family:Arial,sans-serif;background:#050505;color:#eee;padding:14px}
+h1{color:#d4af37;text-align:center;margin:8px 0 2px}
 .sub{text-align:center;color:#aaa;margin-bottom:14px}
-.box{background:#111;border:1px solid #00e676;border-radius:14px;padding:14px;margin:12px 0}
-input{width:100%;box-sizing:border-box;padding:12px;margin:6px 0;border-radius:10px;border:1px solid #333;background:#000;color:#fff;font-size:16px}
-button{width:100%;padding:14px;margin:6px 0;border:0;border-radius:12px;background:#00c853;color:#000;font-weight:bold;font-size:16px}
-#msg{text-align:center;color:#ffeb3b;min-height:22px}
-.card{background:#111;border:1px solid #333;border-radius:14px;padding:14px;margin:10px 0;line-height:1.6}
-.pair{font-size:20px;font-weight:bold;color:#00e676}
+.box{background:#111;border:1px solid #d4af37;border-radius:14px;padding:14px;margin:12px 0}
+input{width:100%;box-sizing:border-box;padding:13px;margin:8px 0;border-radius:10px;border:1px solid #333;background:#000;color:#fff}
+button{width:100%;padding:15px;border:0;border-radius:12px;background:#d4af37;color:#000;font-weight:bold;font-size:16px;margin-top:8px}
+.card{background:#111;border:1px solid #333;border-radius:14px;padding:14px;margin:10px 0;line-height:1.65}
 .buy{color:#00e676;font-weight:bold}.sell{color:#ff5252;font-weight:bold}.wait{color:#ffeb3b;font-weight:bold}
-label{color:#aaa;font-size:14px}
-#welcome{position:fixed;inset:0;background:#000;z-index:99;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center}
-#welcome h1{font-size:38px}
-#welcome p{color:#ccc;line-height:1.6}
-#spark{width:100%;max-width:420px;height:130px}
+.label{color:#aaa}.pair{font-size:20px;font-weight:bold;color:#d4af37}
+#msg{text-align:center;color:#ffeb3b;margin:10px}
 </style>
 </head>
 <body>
-
-<div id="welcome">
-<h1>🎯 PPP SNIPER</h1>
-<canvas id="spark" width="420" height="130"></canvas>
-<p>Welcome PPP Sniper<br>M15 Trend + ADX + ATR<br>Wait for confirmation. No confirmation, no trade.</p>
-<button onclick="enterApp()">ENTER SNIPER</button>
-</div>
-
-<h1>🎯 PPP SNIPER v11</h1>
-<div class="sub">M15 Trend + ADX + ATR Sniper</div>
+<h1>🎯 PPP SNIPER v12</h1>
+<div class="sub">M15 Trend + ADX + ATR<br>Wait for confirmation. No confirmation, no trade.</div>
 
 <div class="box">
 <label>TwelveData API Key</label>
@@ -43,191 +30,158 @@ label{color:#aaa;font-size:14px}
 </div>
 
 <div class="box">
-<h3>💰 Lot Calculator</h3>
+<h3>🧮 Lot Calculator</h3>
 <label>Balance $</label><input id="bal" type="number" value="100">
 <label>Risk %</label><input id="risk" type="number" value="1">
 <label>SL pips</label><input id="slpips" type="number" value="30">
-<button onclick="calc()">CALCULATE</button>
-<div id="out">Risk ... Lot ...</div>
+<button onclick="calcLot()">CALCULATE</button>
+<div id="lotOut">Risk ... Lot ...</div>
 </div>
 
 <div id="grid"></div>
 
 <script>
-if('serviceWorker' in navigator){
-  navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(r){r.unregister();});});
-}
-if(window.caches){
-  caches.keys().then(function(ks){ks.forEach(function(k){caches.delete(k);});});
-}
-function enterApp(){document.getElementById('welcome').style.display='none';}
-(function(){
-  const cv=document.getElementById('spark'),ctx=cv.getContext('2d');
-  let candles=[],level=85;
-  function makeCandle(){
-    const bullish=Math.random()<0.72;
-    const open=level;
-    const body=8+Math.random()*18;
-    const close=bullish?open-body:open+body*0.7;
-    const high=Math.min(open,close)-3-Math.random()*7;
-    const low=Math.max(open,close)+3+Math.random()*7;
-    level=close;
-    if(level<35)level=70;
-    if(level>105)level=75;
-    return {open:open,close:close,high:high,low:low,bullish:bullish};
-  }
-  for(let i=0;i<28;i++)candles.push(makeCandle());
-  function draw(){
-    ctx.clearRect(0,0,420,130);
-    candles.forEach(function(cd,i){
-      const x=8+i*15;
-      ctx.strokeStyle=cd.bullish?'#00e676':'#ff5252';
-      ctx.fillStyle=cd.bullish?'#00e676':'#ff5252';
-      ctx.lineWidth=2;
-      ctx.beginPath();ctx.moveTo(x+4,cd.high);ctx.lineTo(x+4,cd.low);ctx.stroke();
-      const top=Math.min(cd.open,cd.close);
-      const height=Math.max(4,Math.abs(cd.close-cd.open));
-      ctx.fillRect(x,top,8,height);
-    });
-    candles.shift();candles.push(makeCandle());
-  }
-  draw();setInterval(draw,320);
-})();
+const PAIRS=[
+ {pair:"XAUUSD",symbol:"XAU/USD",minDist:3.0,digits:2},
+ {pair:"GBPJPY",symbol:"GBP/JPY",minDist:0.30,digits:3},
+ {pair:"EURUSD",symbol:"EUR/USD",minDist:0.0018,digits:5},
+ {pair:"GBPUSD",symbol:"GBP/USD",minDist:0.0020,digits:5},
+ {pair:"USDCAD",symbol:"USD/CAD",minDist:0.0020,digits:5},
+ {pair:"AUDUSD",symbol:"AUD/USD",minDist:0.0018,digits:5}
+];
 
-const pairs=[['XAUUSD','XAU/USD',2,3],['USDCAD','USD/CAD',5,0.002],['GBPJPY','GBP/JPY',3,0.3],['GBPUSD','GBP/USD',5,0.002],['EURUSD','EUR/USD',5,0.0018],['AUDUSD','AUD/USD',5,0.0018]];
-const msg=document.getElementById('msg');
-const grid=document.getElementById('grid');
-document.getElementById('key').value=localStorage.getItem('ppp_api_key')||'';
+document.getElementById("key").value=localStorage.getItem("ppp_td_key")||"";
 
 function saveKey(){
-  const k=document.getElementById('key').value.trim();
-  if(!k){msg.textContent='Paste API key first';return;}
-  localStorage.setItem('ppp_api_key',k);
-  msg.textContent='✅ Key saved. Now tap SCAN';
+ localStorage.setItem("ppp_td_key",document.getElementById("key").value.trim());
+ document.getElementById("msg").innerText="Key saved ✅ Now SCAN";
 }
-function ema(c,n){
-  const k=2/(n+1);
-  let e=c.slice(0,n).reduce((a,b)=>a+b,0)/n;
-  for(let i=n;i<c.length;i++)e=c[i]*k+e*(1-k);
-  return e;
+
+function calcLot(){
+ const bal=+document.getElementById("bal").value;
+ const risk=+document.getElementById("risk").value;
+ const sl=+document.getElementById("slpips").value;
+ const riskMoney=bal*risk/100;
+ const lot=sl>0?riskMoney/(sl*10):0;
+ document.getElementById("lotOut").innerText=
+  "Risk $"+riskMoney.toFixed(2)+" | Lot "+lot.toFixed(2);
 }
-function adxAtr(h,l,c,n){
-  n=n||14;
-  const tr=[],pdm=[],mdm=[];
-  for(let i=1;i<c.length;i++){
-    tr.push(Math.max(h[i]-l[i],Math.abs(h[i]-c[i-1]),Math.abs(l[i]-c[i-1])));
-    const up=h[i]-h[i-1],dn=l[i-1]-l[i];
-    pdm.push(up>dn&&up>0?up:0);
-    mdm.push(dn>up&&dn>0?dn:0);
-  }
-  let str=tr.slice(0,n).reduce((a,b)=>a+b,0);
-  let sp=pdm.slice(0,n).reduce((a,b)=>a+b,0);
-  let sm=mdm.slice(0,n).reduce((a,b)=>a+b,0);
-  const dxs=[];
-  function dx(){
-    const pdi=str?100*sp/str:0,mdi=str?100*sm/str:0;
-    return (pdi+mdi)===0?0:100*Math.abs(pdi-mdi)/(pdi+mdi);
-  }
-  dxs.push(dx());
-  for(let i=n;i<tr.length;i++){
-    str=str-str/n+tr[i];sp=sp-sp/n+pdm[i];sm=sm-sm/n+mdm[i];dxs.push(dx());
-  }
-  let adx;
-  if(dxs.length<=n){adx=dxs.reduce((a,b)=>a+b,0)/dxs.length;}
-  else{
-    adx=dxs.slice(0,n).reduce((a,b)=>a+b,0)/n;
-    for(let i=n;i<dxs.length;i++)adx=(adx*(n-1)+dxs[i])/n;
-  }
-  return {adx:adx,atr:str/n};
+
+function ema(values,period){
+ const k=2/(period+1);
+ let r=values[0];
+ for(let i=1;i<values.length;i++) r=values[i]*k+r*(1-k);
+ return r;
 }
-function isRealCandle(dt){
-  const d=new Date(dt.replace(' ','T'));
-  const day=d.getDay();
-  if(day<1||day>5)return false;
-  const md=dt.slice(5,10);
-  const hour=parseInt(dt.slice(11,13),10);
-  if(md==='12-25'||md==='01-01')return false;
-  if((md==='12-24'||md==='12-31')&&hour>=22)return false;
-  return true;
+
+function wilder(values,period){
+ let r=values.slice(0,period).reduce((a,b)=>a+b,0);
+ for(let i=period;i<values.length;i++) r=r-r/period+values[i];
+ return r;
 }
+
+function indicators(candles){
+ const closes=candles.map(c=>c.close);
+ const ema20=ema(closes,20), ema50=ema(closes,50);
+
+ function dxAt(end){
+  const tr=[],pd=[],md=[];
+  for(let i=1;i<end;i++){
+   const c=candles[i],p=candles[i-1];
+   tr.push(Math.max(c.high-c.low,Math.abs(c.high-p.close),Math.abs(c.low-p.close)));
+   const up=c.high-p.high, down=p.low-c.low;
+   pd.push(up>down&&up>0?up:0);
+   md.push(down>up&&down>0?down:0);
+  }
+  const ts=wilder(tr,14);
+  const pdi=100*wilder(pd,14)/ts;
+  const mdi=100*wilder(md,14)/ts;
+  return {dx:100*Math.abs(pdi-mdi)/(pdi+mdi),atr:ts/14};
+ }
+
+ const dxHistory=[];
+ let atr=0;
+ for(let end=29;end<=candles.length;end++){
+  const r=dxAt(end);
+  dxHistory.push(r.dx);
+  atr=r.atr;
+ }
+
+ let adx=dxHistory.slice(0,14).reduce((a,b)=>a+b,0)/14;
+ for(let i=14;i<dxHistory.length;i++) adx=((adx*13)+dxHistory[i])/14;
+
+ return {ema20,ema50,adx,atr};
+}
+
+function calculate(item,candles){
+ const price=candles[candles.length-1].close;
+ const x=indicators(candles);
+ const gap=Math.abs(x.ema20-x.ema50);
+ const bullish=x.ema20>x.ema50;
+ const strong=x.adx>=25 && gap>=item.minDist*0.25;
+
+ let signal="WAIT";
+ if(strong&&bullish&&price>x.ema20) signal="BUY";
+ if(strong&&!bullish&&price<x.ema20) signal="SELL";
+
+ const dist=Math.max(x.atr*1.5,item.minDist);
+ return {
+  ...item,signal,price,
+  trend:bullish?"BULLISH":"BEARISH",
+  ema20:x.ema20,ema50:x.ema50,adx:x.adx,atr:x.atr,
+  entry:price,
+  sl:signal==="BUY"?price-dist:price+dist,
+  tp:signal==="BUY"?price+dist*1.5:price-dist*1.5
+ };
+}
+
 async function scan(){
-  const key=document.getElementById('key').value.trim()||localStorage.getItem('ppp_api_key')||'';
-  if(!key){msg.textContent='Paste key, SAVE, then SCAN';return;}
-  const today=new Date().getDay();
-  const weekend=(today===0||today===6);
-  grid.innerHTML='';
-  for(const pair of pairs){
-    const name=pair[0],sym=pair[1],dec=pair[2],minDist=pair[3];
-    const minRange=minDist*0.1;
-    msg.textContent='Scanning '+name+'...';
-    try{
-      const url='https://api.twelvedata.com/time_series?symbol='+encodeURIComponent(sym)+'&interval=15min&outputsize=1000&timezone=Africa/Nairobi&apikey='+encodeURIComponent(key);
-      const r=await fetch(url);
-      const j=await r.json();
-      if(!j.values)throw new Error(j.message||'No data');
-      const all=j.values.slice().reverse();
-      let v=all.filter(x=>isRealCandle(x.datetime));
-      let trimmed=0;
-      while(v.length>100){
-        const last=v[v.length-1];
-        const range=parseFloat(last.high)-parseFloat(last.low);
-        if(range>minRange)break;
-        v.pop();trimmed++;
-      }
-      const closed=weekend||trimmed>=4;
-      v=v.slice(-300);
-      if(v.length<100)throw new Error('Not enough real candles');
-      const c=v.map(x=>parseFloat(x.close));
-      const h=v.map(x=>parseFloat(x.high));
-      const l=v.map(x=>parseFloat(x.low));
-      const price=c[c.length-1];
-      const candleTime=v[v.length-1].datetime||'';
-      const e20=ema(c,20),e50=ema(c,50);
-      const gap=Math.abs(e20-e50);
-      const res=adxAtr(h,l,c,14);
-      const bullish=e20>e50;
-      const strongTrend=!closed&&res.adx>=25&&gap>=minDist*0.25;
-      let sig='WAIT',cls='wait',trade='';
-      if(strongTrend&&bullish&&price>e20)sig='BUY';
-      if(strongTrend&&!bullish&&price<e20)sig='SELL';
-      if(sig==='BUY')cls='buy';
-      if(sig==='SELL')cls='sell';
-      if(sig==='WAIT'){
-        trade=closed?'<b>⚠️ MARKET CLOSED. Values from last real candles. No trade.</b>':'<b>No trade: need ADX 25+, EMA gap, price confirm EMA20</b>';
-      }else{
-        const dist=Math.max(res.atr*1.5,minDist);
-        const sl=sig==='BUY'?price-dist:price+dist;
-        const tp=sig==='BUY'?price+dist*1.5:price-dist*1.5;
-        trade='<b>Entry '+price.toFixed(dec)+'<br>SL '+sl.toFixed(dec)+'<br>TP '+tp.toFixed(dec)+'<br>Risk:Reward 1:1.5</b>';
-      }
-      grid.innerHTML+='<div class="card"><div class="pair">'+name+'</div>'
-        +'<span class="'+cls+'">'+sig+'</span><br>'
-        +'Price '+price.toFixed(dec)+'<br>'
-        +'Last Real Candle '+candleTime+'<br>'
-        +'Market '+(closed?'⚠️ CLOSED':'OPEN')+'<br>'
-        +'Trend '+(bullish?'BULLISH':'BEARISH')+'<br>'
-        +'EMA20 '+e20.toFixed(dec)+' | EMA50 '+e50.toFixed(dec)+'<br>'
-        +'EMA Gap '+gap.toFixed(dec)+'<br>'
-        +'ADX '+res.adx.toFixed(1)+' | ATR '+res.atr.toFixed(dec)+'<br>'
-        +trade+'</div>';
-    }catch(e){
-      grid.innerHTML+='<div class="card"><div class="pair">'+name+'</div>Error: '+e.message+'</div>';
-    }
-    await new Promise(r=>setTimeout(r,400));
+ const key=document.getElementById("key").value.trim();
+ const msg=document.getElementById("msg");
+ const grid=document.getElementById("grid");
+ if(!key){msg.innerText="Paste API key first";return;}
+ saveKey();
+ grid.innerHTML="";
+ msg.innerText="Scanning M15...";
+
+ for(const item of PAIRS){
+  try{
+   const url="https://api.twelvedata.com/time_series?symbol="+
+    encodeURIComponent(item.symbol)+
+    "&interval=15min&outputsize=200&apikey="+encodeURIComponent(key);
+   const res=await fetch(url);
+   const data=await res.json();
+   if(!data.values) throw new Error(data.message||"No data");
+
+   const candles=data.values.slice().reverse().map(v=>({
+    open:+v.open,high:+v.high,low:+v.low,close:+v.close
+   }));
+
+   const r=calculate(item,candles);
+   const cls=r.signal.toLowerCase();
+   const f=n=>n.toFixed(item.digits);
+
+   grid.innerHTML+=`
+   <div class="card">
+    <div class="pair">🎯 ${r.pair}</div>
+    <span class="label">Signal:</span> <span class="${cls}">${r.signal}</span><br>
+    <span class="label">Price:</span> ${f(r.price)}<br>
+    <span class="label">Trend:</span> ${r.trend}<br>
+    <span class="label">EMA20:</span> ${f(r.ema20)}<br>
+    <span class="label">EMA50:</span> ${f(r.ema50)}<br>
+    <span class="label">ADX:</span> ${r.adx.toFixed(1)}<br>
+    <span class="label">ATR:</span> ${f(r.atr)}<br>
+    ${r.signal==="WAIT"
+      ? `<span class="label">Action:</span> <span class="wait">No trade</span>`
+      : `<span class="label">Entry / SL / TP:</span>
+         <span class="${cls}">${f(r.entry)} / ${f(r.sl)} / ${f(r.tp)}</span>`}
+   </div>`;
+  }catch(e){
+   grid.innerHTML+=`<div class="card"><div class="pair">${item.pair}</div>
+   <span class="sell">Error: ${e.message}</span></div>`;
   }
-  msg.textContent='✅ Scan complete v11';
-}
-function calc(){
-  const bal=parseFloat(document.getElementById('bal').value)||0;
-  const risk=parseFloat(document.getElementById('risk').value)||0;
-  const sl=parseFloat(document.getElementById('slpips').value)||0;
-  const out=document.getElementById('out');
-  if(!bal||!risk||!sl){out.textContent='Enter balance, risk and SL pips';return;}
-  const riskAmt=bal*risk/100;
-  const lot=riskAmt/(sl*10);
-  let txt='Risk $'+riskAmt.toFixed(2)+'<br>Lot '+lot.toFixed(3);
-  if(lot<0.01)txt+='<br>⚠️ Below 0.01 minimum, use 0.01 = risk $'+(0.01*sl*10).toFixed(2);
-  out.innerHTML=txt;
+ }
+ msg.innerText="Scan complete ✅ Compare with TradingView";
 }
 </script>
 </body>
