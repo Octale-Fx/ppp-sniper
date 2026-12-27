@@ -3,13 +3,13 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>PPP Sniper v12.4</title>
+<title>PPP Sniper v12.5</title>
 <style>
 body{margin:0;font-family:Arial,sans-serif;background:#050505;color:#eee;padding:14px}
-#intro{position:fixed;inset:0;background:#000;z-index:99;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .7s}
+#intro{position:fixed;inset:0;background:#000;z-index:99;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .7s;overflow:hidden}
 #intro.hide{opacity:0;pointer-events:none}
-#candles{width:100%;height:48vh}
-.logo{font-size:42px;font-weight:bold;color:#d4af37;letter-spacing:2px;text-align:center}
+#candles{width:100%;height:52vh}
+.logo{font-size:42px;font-weight:bold;color:#d4af37;letter-spacing:2px;text-align:center;text-shadow:0 0 18px rgba(212,175,55,.6)}
 .tag{color:#fff;text-align:center;margin-top:8px;line-height:1.5}
 .enter{width:auto;padding:14px 34px;margin-top:22px}
 h1{color:#d4af37;text-align:center;margin:8px 0 2px}
@@ -31,7 +31,7 @@ button{width:100%;padding:15px;border:0;border-radius:12px;background:#d4af37;co
 <button class="enter" onclick="enterApp()">ENTER</button>
 </div>
 
-<h1>🎯 PPP SNIPER v12.4</h1>
+<h1>🎯 PPP SNIPER v12.5</h1>
 <div class="sub">M15 Trend + ADX + ATR<br>Wait for confirmation. No confirmation, no trade.</div>
 
 <div class="box">
@@ -54,93 +54,142 @@ button{width:100%;padding:15px;border:0;border-radius:12px;background:#d4af37;co
 <div id="grid"></div>
 
 <script>
-// LIVE CHART INTRO: last candle forms tick by tick
+// ===== TECH HUD LIVE CHART INTRO =====
 const cv=document.getElementById("candles"),ctx=cv.getContext("2d");
-let W,H,offset=0,baseY=0,tick=0,pulse=0;
+let W,H,offset=0,baseY=0,tick=0,pulse=0,scanX=0,tickerX=0,frame=0;
 let livePrice=0,trend=0.12;
-const candleData=[];
+const candleData=[],nodes=[];
 function resize(){W=cv.width=cv.offsetWidth*devicePixelRatio;
-H=cv.height=cv.offsetHeight*devicePixelRatio;baseY=H*0.58;}
+H=cv.height=cv.offsetHeight*devicePixelRatio;baseY=H*0.60;}
 resize();addEventListener("resize",resize);
-
-for(let i=0;i<55;i++){
- const open=livePrice;
- trend+=(Math.random()-0.5)*0.08;
- trend=Math.max(-0.45,Math.min(0.45,trend));
- livePrice+=(Math.random()-0.5)*22+trend*22;
- candleData.push({open,close:livePrice,
- high:Math.max(open,livePrice)+Math.random()*14,
- low:Math.min(open,livePrice)-Math.random()*14});
-}
-// forming candle
+for(let i=0;i<55;i++){const open=livePrice;
+trend+=(Math.random()-0.5)*0.08;trend=Math.max(-0.45,Math.min(0.45,trend));
+livePrice+=(Math.random()-0.5)*22+trend*22;
+candleData.push({open,close:livePrice,
+high:Math.max(open,livePrice)+Math.random()*14,
+low:Math.min(open,livePrice)-Math.random()*14});}
 candleData.push({open:livePrice,close:livePrice,high:livePrice,low:livePrice});
+for(let i=0;i<26;i++)nodes.push({x:Math.random(),y:Math.random(),s:Math.random()*2+1,ph:Math.random()*6});
+
+function hudPanel(x,y,w,h,title,lines){
+ctx.strokeStyle="rgba(212,175,55,.55)";ctx.lineWidth=1.2*devicePixelRatio;
+ctx.fillStyle="rgba(0,20,10,.45)";ctx.fillRect(x,y,w,h);ctx.strokeRect(x,y,w,h);
+ctx.fillStyle="#d4af37";ctx.font=`bold ${11*devicePixelRatio}px monospace`;
+ctx.fillText(title,x+8*devicePixelRatio,y+16*devicePixelRatio);
+ctx.font=`${11*devicePixelRatio}px monospace`;
+lines.forEach((t,i)=>{ctx.fillStyle=i%2?"#00e676":"#cfd8dc";
+ctx.fillText(t,x+8*devicePixelRatio,y+(34+i*16)*devicePixelRatio);});
+}
+function corner(x,y,dx,dy){ctx.strokeStyle="#d4af37";ctx.lineWidth=2.5*devicePixelRatio;
+ctx.beginPath();ctx.moveTo(x+dx*26*devicePixelRatio,y);ctx.lineTo(x,y);ctx.lineTo(x,y+dy*26*devicePixelRatio);ctx.stroke();}
 
 function drawIntro(){
- ctx.clearRect(0,0,W,H);
- ctx.strokeStyle="rgba(212,175,55,.16)";ctx.lineWidth=1;
- for(let y=0;y<H;y+=42*devicePixelRatio){
-  ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
+frame++;tick++;pulse+=0.12;
+ctx.clearRect(0,0,W,H);
+const bg=ctx.createLinearGradient(0,0,0,H);
+bg.addColorStop(0,"#02120a");bg.addColorStop(0.6,"#000");bg.addColorStop(1,"#120e02");
+ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
 
- // tick the forming candle
- tick++;pulse+=0.12;
- const cur=candleData[candleData.length-1];
- trend+=(Math.random()-0.5)*0.03;
- trend=Math.max(-0.5,Math.min(0.5,trend));
- cur.close+=(Math.random()-0.5)*3.2+trend*1.4;
- cur.high=Math.max(cur.high,cur.close);
- cur.low=Math.min(cur.low,cur.close);
+// tech grid
+ctx.strokeStyle="rgba(0,230,118,.10)";ctx.lineWidth=1;
+for(let x=0;x<W;x+=34*devicePixelRatio){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();}
+for(let y=0;y<H;y+=34*devicePixelRatio){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
 
- // every ~1.4 seconds, close candle and start new one, scroll left
- if(tick>85){
-  tick=0;
-  candleData.push({open:cur.close,close:cur.close,high:cur.close,low:cur.close});
-  candleData.shift();
- }
- offset=(tick/85)*28*devicePixelRatio;
+// circuit nodes + links
+nodes.forEach((n,i)=>{
+ const x=n.x*W,y=n.y*H;
+ if(i>0){const p=nodes[i-1];ctx.strokeStyle="rgba(212,175,55,.13)";
+ ctx.beginPath();ctx.moveTo(p.x*W,p.y*H);ctx.lineTo(x,p.y*H);ctx.lineTo(x,y);ctx.stroke();}
+ ctx.fillStyle=`rgba(0,230,118,${0.35+0.35*Math.sin(pulse+n.ph)})`;
+ ctx.beginPath();ctx.arc(x,y,n.s*devicePixelRatio,0,Math.PI*2);ctx.fill();
+});
 
- const cw=17*devicePixelRatio,gap=11*devicePixelRatio;
- const y=v=>baseY-v*devicePixelRatio;
+// ticker stream top
+tickerX-=1.4*devicePixelRatio;
+const ticker=" XAUUSD ▲ 3639.78   EURUSD ▲ 1.07140   GBPJPY ▼ 207.000   GBPUSD ▲ 1.27880   USDCAD ▲ 1.43568   AUDUSD ▼ 0.65140   ADX SCAN ACTIVE   M15 SYSTEM ONLINE  ";
+ctx.font=`bold ${12*devicePixelRatio}px monospace`;ctx.fillStyle="#00e676";
+const tw=ctx.measureText(ticker).width;
+if(tickerX<-tw)tickerX=0;
+ctx.fillText(ticker,tickerX,20*devicePixelRatio);
+ctx.fillText(ticker,tickerX+tw,20*devicePixelRatio);
 
- // EMA line
- ctx.strokeStyle="#d4af37";ctx.lineWidth=2.5*devicePixelRatio;
- ctx.beginPath();
- let emaVal=candleData[0].close;
- candleData.forEach((c,i)=>{
-  emaVal=c.close*0.14+emaVal*0.86;
-  const x=i*(cw+gap)-offset+cw/2;
-  i===0?ctx.moveTo(x,y(emaVal)):ctx.lineTo(x,y(emaVal));
- });
- ctx.stroke();
+// HUD panels
+const adxFake=(24+Math.sin(frame*0.02)*7).toFixed(1);
+hudPanel(10*devicePixelRatio,34*devicePixelRatio,132*devicePixelRatio,92*devicePixelRatio,
+"◉ SNIPER CORE",["EMA20  LOCK","EMA50  LOCK","ADX    "+adxFake,"ATR    SCAN"]);
+hudPanel(W-142*devicePixelRatio,34*devicePixelRatio,132*devicePixelRatio,92*devicePixelRatio,
+"◉ MARKET FEED",["M15    LIVE","PAIRS  6","RISK   1.0%","MODE   WAIT"]);
 
- // candles
- candleData.forEach((c,i)=>{
-  const x=i*(cw+gap)-offset,up=c.close>=c.open;
-  const col=up?"#00e676":"#ff5252";
-  ctx.strokeStyle=col;ctx.fillStyle=col;ctx.lineWidth=2*devicePixelRatio;
-  ctx.beginPath();ctx.moveTo(x+cw/2,y(c.high));ctx.lineTo(x+cw/2,y(c.low));ctx.stroke();
-  const top=y(Math.max(c.open,c.close));
-  const h=Math.max(3*devicePixelRatio,Math.abs(c.close-c.open)*devicePixelRatio);
-  ctx.fillRect(x,top,cw,h);
- });
+// forming candle tick
+const cur=candleData[candleData.length-1];
+trend+=(Math.random()-0.5)*0.03;trend=Math.max(-0.5,Math.min(0.5,trend));
+cur.close+=(Math.random()-0.5)*3.2+trend*1.4;
+cur.high=Math.max(cur.high,cur.close);cur.low=Math.min(cur.low,cur.close);
+if(tick>85){tick=0;
+candleData.push({open:cur.close,close:cur.close,high:cur.close,low:cur.close});
+candleData.shift();}
+offset=(tick/85)*28*devicePixelRatio;
+const cw=17*devicePixelRatio,gap=11*devicePixelRatio,y=v=>baseY-v*devicePixelRatio;
 
- // live price line + pulsing dot
- const lastX=(candleData.length-1)*(cw+gap)-offset+cw/2;
- const lastY=y(cur.close);
- ctx.setLineDash([6*devicePixelRatio,6*devicePixelRatio]);
- ctx.strokeStyle=cur.close>=cur.open?"rgba(0,230,118,.7)":"rgba(255,82,82,.7)";
- ctx.beginPath();ctx.moveTo(0,lastY);ctx.lineTo(W,lastY);ctx.stroke();
- ctx.setLineDash([]);
- const r=(5+Math.sin(pulse)*2)*devicePixelRatio;
- ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(lastX,lastY,r,0,Math.PI*2);ctx.fill();
- ctx.fillStyle="#d4af37";ctx.font=`bold ${15*devicePixelRatio}px Arial`;
- ctx.fillText("LIVE",14*devicePixelRatio,26*devicePixelRatio);
+// EMA line glow
+ctx.shadowColor="#d4af37";ctx.shadowBlur=10*devicePixelRatio;
+ctx.strokeStyle="#d4af37";ctx.lineWidth=2.5*devicePixelRatio;ctx.beginPath();
+let emaVal=candleData[0].close;
+candleData.forEach((c,i)=>{emaVal=c.close*0.14+emaVal*0.86;
+const x=i*(cw+gap)-offset+cw/2;
+i===0?ctx.moveTo(x,y(emaVal)):ctx.lineTo(x,y(emaVal));});
+ctx.stroke();ctx.shadowBlur=0;
 
- requestAnimationFrame(drawIntro);
+// candles
+candleData.forEach((c,i)=>{const x=i*(cw+gap)-offset,up=c.close>=c.open;
+const col=up?"#00e676":"#ff5252";
+ctx.strokeStyle=col;ctx.fillStyle=col;ctx.lineWidth=2*devicePixelRatio;
+ctx.beginPath();ctx.moveTo(x+cw/2,y(c.high));ctx.lineTo(x+cw/2,y(c.low));ctx.stroke();
+const top=y(Math.max(c.open,c.close));
+const h=Math.max(3*devicePixelRatio,Math.abs(c.close-c.open)*devicePixelRatio);
+ctx.fillRect(x,top,cw,h);});
+
+// scanning line
+scanX+=2.2*devicePixelRatio;if(scanX>W)scanX=0;
+const sg=ctx.createLinearGradient(scanX-40*devicePixelRatio,0,scanX,0);
+sg.addColorStop(0,"rgba(0,230,118,0)");sg.addColorStop(1,"rgba(0,230,118,.28)");
+ctx.fillStyle=sg;ctx.fillRect(scanX-40*devicePixelRatio,0,40*devicePixelRatio,H);
+ctx.fillStyle="rgba(0,230,118,.8)";ctx.fillRect(scanX,0,1.5*devicePixelRatio,H);
+
+// live price line, crosshair, pulsing dot
+const lastX=(candleData.length-1)*(cw+gap)-offset+cw/2,lastY=y(cur.close);
+ctx.setLineDash([6*devicePixelRatio,6*devicePixelRatio]);
+ctx.strokeStyle=cur.close>=cur.open?"rgba(0,230,118,.7)":"rgba(255,82,82,.7)";
+ctx.beginPath();ctx.moveTo(0,lastY);ctx.lineTo(W,lastY);ctx.stroke();ctx.setLineDash([]);
+ctx.strokeStyle="rgba(255,255,255,.55)";ctx.lineWidth=1.4*devicePixelRatio;
+ctx.beginPath();ctx.arc(lastX,lastY,15*devicePixelRatio,0,Math.PI*2);ctx.stroke();
+ctx.beginPath();
+ctx.moveTo(lastX-22*devicePixelRatio,lastY);ctx.lineTo(lastX-8*devicePixelRatio,lastY);
+ctx.moveTo(lastX+8*devicePixelRatio,lastY);ctx.lineTo(lastX+22*devicePixelRatio,lastY);
+ctx.moveTo(lastX,lastY-22*devicePixelRatio);ctx.lineTo(lastX,lastY-8*devicePixelRatio);
+ctx.moveTo(lastX,lastY+8*devicePixelRatio);ctx.lineTo(lastX,lastY+22*devicePixelRatio);
+ctx.stroke();
+const r=(5+Math.sin(pulse)*2)*devicePixelRatio;
+ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(lastX,lastY,r,0,Math.PI*2);ctx.fill();
+ctx.fillStyle="#ff5252";ctx.font=`bold ${13*devicePixelRatio}px monospace`;
+ctx.fillText("● LIVE",14*devicePixelRatio,H-14*devicePixelRatio);
+ctx.fillStyle="#d4af37";
+ctx.fillText("TARGET LOCK "+(92+Math.sin(frame*0.05)*5).toFixed(0)+"%",
+W-150*devicePixelRatio,H-14*devicePixelRatio);
+
+// HUD corners
+corner(8*devicePixelRatio,8*devicePixelRatio,1,1);
+corner(W-8*devicePixelRatio,8*devicePixelRatio,-1,1);
+corner(8*devicePixelRatio,H-8*devicePixelRatio,1,-1);
+corner(W-8*devicePixelRatio,H-8*devicePixelRatio,-1,-1);
+
+requestAnimationFrame(drawIntro);
 }
 drawIntro();
 function enterApp(){document.getElementById("intro").classList.add("hide");}
-setTimeout(enterApp,8000);
+setTimeout(enterApp,9000);
 
+// ===== STRATEGY =====
 const PAIRS=[
 {pair:"XAUUSD",symbol:"XAU/USD",minDist:3.0,digits:2},
 {pair:"GBPJPY",symbol:"GBP/JPY",minDist:0.30,digits:3},
@@ -159,17 +208,27 @@ document.getElementById("lotOut").innerText="Risk $"+riskMoney.toFixed(2)+" | Lo
 
 function ema(v,p){const k=2/(p+1);let r=v[0];for(let i=1;i<v.length;i++)r=v[i]*k+r*(1-k);return r;}
 
-// Remove weekend + flat fake candles
+// Remove weekend, Christmas/New Year, duplicate and tiny flat candles
 function cleanCandles(candles){
- return candles.filter(c=>{
-  if(c.high===c.low) return false;
+ const out=[];
+ for(const c of candles){
+  const range=c.high-c.low;
+  if(range<=0) continue;
+  if(range<=c.close*0.00002) continue; // tiny flat candle
   const d=new Date(c.datetime.replace(" ","T")+"Z");
   const day=d.getUTCDay(),hour=d.getUTCHours();
-  if(day===6) return false;                 // Saturday
-  if(day===0&&hour<21) return false;        // Sunday before open
-  if(day===5&&hour>=22) return false;       // Friday after close
-  return true;
- });
+  const md=(d.getUTCMonth()+1)*100+d.getUTCDate();
+  if(day===6) continue;
+  if(day===0&&hour<21) continue;
+  if(day===5&&hour>=22) continue;
+  if(md===1225||md===101) continue;          // Christmas, New Year
+  if(md===1224&&hour>=18) continue;          // Christmas Eve early close
+  if(md===1231&&hour>=18) continue;          // New Year Eve early close
+  const prev=out[out.length-1];
+  if(prev&&c.close===prev.close&&c.high===prev.high&&c.low===prev.low) continue;
+  out.push(c);
+ }
+ return out;
 }
 
 function indicators(candles){
