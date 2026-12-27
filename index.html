@@ -24,6 +24,7 @@ const sc=document.getElementById('splashChart'),sx=sc.getContext('2d');let sp=26
 for(let i=0;i<28;i++){let o=sp;sp+=(Math.random()<.72?1:-.5)*(1+Math.random()*3);sd.push({o,c:sp,h:Math.max(o,sp)+1,l:Math.min(o,sp)-1})}
 function sdraw(){sx.clearRect(0,0,380,220);let a=sd.flatMap(k=>[k.h,k.l]),mn=Math.min(...a)-2,mx=Math.max(...a)+2,Y=v=>205-(v-mn)/(mx-mn)*165;sx.strokeStyle='#333';for(let i=0;i<4;i++){sx.beginPath();sx.moveTo(0,45+i*45);sx.lineTo(380,45+i*45);sx.stroke()}sd.forEach((k,i)=>{let p=8+i*13;sx.strokeStyle=sx.fillStyle=k.c>=k.o?'#00e676':'#ff1744';sx.beginPath();sx.moveTo(p+4,Y(k.h));sx.lineTo(p+4,Y(k.l));sx.stroke();sx.fillRect(p,Y(Math.max(k.o,k.c)),8,Math.max(3,Math.abs(Y(k.o)-Y(k.c))))});sx.fillStyle='#ffd700';sx.font='bold 15px Arial';sx.fillText('XAUUSD '+sp.toFixed(2)+' LIVE',12,22)}
 setInterval(()=>{let k=sd[27];sp+=(Math.random()<.7?1:-.6)*Math.random()*1.4;k.c=sp;k.h=Math.max(k.h,sp);k.l=Math.min(k.l,sp);sdraw()},280);
+</script></body></html>
 setInterval(()=>{sd.shift();sd.push({o:sp,c:sp,h:sp,l:sp})},1400);sdraw();
 </script><script>
 const w=document.getElementById('welcome'),wi=w.querySelector('img'),wc=document.getElementById('splashChart'),wb=w.querySelector('button'),wp=w.querySelector('p');
@@ -46,7 +47,7 @@ setTimeout(()=>{w.remove()},6000);
 <button onclick="calc()">CALCULATE</button><p id="out"></p></div>
 <script>
 const msg=document.getElementById("msg");
-const pairs=[["XAUUSD","XAU/USD"],["EURUSD","EUR/USD"],["GBPUSD","GBP/USD"],["USDJPY","USD/JPY"],["GBPJPY","GBP/JPY"],["BTCUSD","BTC/USD"]];
+const pairs=[['XAUUSD','XAU/USD'],['USDCAD','USD/CAD'],['GBPJPY','GBP/JPY'],['GBPUSD','GBP/USD'],['EURUSD','EUR/USD'],['AUDUSD','AUD/USD']];
 grid.innerHTML=pairs.map(p=>`<div class="card"><div class="pair">${p[0]}</div><div class="sig wait" id="s${p[0]}">WAIT</div><div id="d${p[0]}">Trend --<br>EMA --<br>ADX --</div></div>`).join("");
 if(localStorage.getItem("tdkey"))msg.textContent="Key already saved ✅ Tap SCAN";
 function saveKey(){let k=keyInput.value.trim();if(k.length<10){msg.textContent="❌ Key too short, paste again";return;}
@@ -72,6 +73,6 @@ await new Promise(r=>setTimeout(r,1000));}
 msg.textContent="Scan done ✅ "+new Date().toLocaleTimeString();}
 function calc(){let riskAmt=bal.value*risk.value/100;let lot=riskAmt/(sl.value*10);
 out.innerHTML=`Risk $${riskAmt.toFixed(2)}<br>Lot ${lot.toFixed(3)}`+(lot<0.01?`<br>⚠️ Below 0.01 minimum, use 0.01 = risk $${(0.01*sl.value*10).toFixed(2)}`:"");}
-const oldScan=scan;scan=async function(){await oldScan();let tf=document.querySelector('.tf.active')?.innerText||'H1',scale=tf.includes('15')?0.5:tf.includes('4')?2:tf.includes('D')?4:1;document.querySelectorAll('.card').forEach(card=>{let t=card.innerText,price=parseFloat((t.match(/Price ([\d.]+)/)||[])[1]),adxVal=parseFloat((t.match(/ADX ([\d.]+)/)||[])[1]);if(!price||t.includes('Entry'))return;let box=card.querySelector('[id^="d"]');if(adxVal<25){box.innerHTML+=`<br><b>No trade: ADX ${adxVal} weak</b>`;return}let buy=t.includes('BULLISH'),name=card.querySelector('.pair').innerText,dist=({'XAU/USD':3.5,'GBP/JPY':0.35,'USD/JPY':0.25,'EUR/JPY':0.3,'GBP/USD':0.0025,'EUR/USD':0.002,'AUD/USD':0.002,'NZD/USD':0.002}[name]||price*0.001)*scale,dec=price>100?2:price>10?3:5,sl=buy?price-dist:price+dist,tp=buy?price+dist*1.5:price-dist*1.5;box.innerHTML+=`<br><b>Entry ${price.toFixed(dec)}<br>SL ${sl.toFixed(dec)}<br>TP ${tp.toFixed(dec)}<br>Risk:Reward 1:1.5</b>`})};
+  out.innerHTML=`Risk ... Lot ...`
+const oldScan=scan;scan=async function(){await oldScan();document.querySelectorAll('.card').forEach(card=>{let t=card.innerText,price=parseFloat((t.match(/Price ([\d.]+)/)||[])[1]),adxVal=parseFloat((t.match(/ADX ([\d.]+)/)||[])[1]);if(!price||t.includes('Entry'))return;let box=card.querySelector('[id^="d"]');if(adxVal<25){box.innerHTML+=`<br><b>No trade: ADX ${adxVal} weak</b>`;return}let buy=t.includes('BULLISH'),name=card.querySelector('.pair').innerText.trim(),dist={'XAUUSD':3.5,'USDCAD':0.0025,'GBPJPY':0.35,'GBPUSD':0.0025,'EURUSD':0.002,'AUDUSD':0.002}[name]||price*0.001,dec=price>100?2:price>10?3:5,sl=buy?price-dist:price+dist,tp=buy?price+dist*1.5:price-dist*1.5;box.innerHTML+=`<br><b>Entry ${price.toFixed(dec)}<br>SL ${sl.toFixed(dec)}<br>TP ${tp.toFixed(dec)}<br>Risk:Reward 1:1.5</b>`})};  
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
-</script></body></html>
