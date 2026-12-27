@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>PPP Sniper v6</title>
+<title>PPP Sniper v7</title>
 <style>
 body{margin:0;font-family:Arial,sans-serif;background:#050505;color:#eee;padding:16px}
 h1{color:#00e676;text-align:center;margin:8px 0 2px}
@@ -19,19 +19,19 @@ label{color:#aaa;font-size:14px}
 #welcome{position:fixed;inset:0;background:#000;z-index:99;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center}
 #welcome h1{font-size:38px}
 #welcome p{color:#ccc;line-height:1.6}
-#spark{width:100%;max-width:420px;height:110px}
+#spark{width:100%;max-width:420px;height:130px}
 </style>
 </head>
 <body>
 
 <div id="welcome">
 <h1>🎯 PPP SNIPER</h1>
-<canvas id="spark" width="420" height="110"></canvas>
+<canvas id="spark" width="420" height="130"></canvas>
 <p>Welcome PPP Sniper<br>M15 Trend + ADX + ATR<br>Wait for confirmation. No confirmation, no trade.</p>
 <button onclick="enterApp()">ENTER SNIPER</button>
 </div>
 
-<h1>🎯 PPP SNIPER v6</h1>
+<h1>🎯 PPP SNIPER v7</h1>
 <div class="sub">M15 Trend + ADX + ATR Sniper</div>
 
 <div class="box">
@@ -63,16 +63,35 @@ if(window.caches){
 function enterApp(){document.getElementById('welcome').style.display='none';}
 (function(){
   const cv=document.getElementById('spark'),ctx=cv.getContext('2d');
-  let pts=[],p=55;
-  for(let i=0;i<42;i++){p+=(Math.random()-0.42)*10;p=Math.max(12,Math.min(98,p));pts.push(p);}
-  function draw(){
-    ctx.clearRect(0,0,420,110);ctx.strokeStyle='#00e676';ctx.lineWidth=3;ctx.beginPath();
-    pts.forEach(function(y,i){const x=i*10;i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);});
-    ctx.stroke();pts.shift();
-    let last=pts[pts.length-1]+(Math.random()-0.42)*10;
-    pts.push(Math.max(12,Math.min(98,last)));
+  let candles=[],level=85;
+  function makeCandle(){
+    const bullish=Math.random()<0.72;
+    const open=level;
+    const body=8+Math.random()*18;
+    const close=bullish?open-body:open+body*0.7;
+    const high=Math.min(open,close)-3-Math.random()*7;
+    const low=Math.max(open,close)+3+Math.random()*7;
+    level=close;
+    if(level<35)level=70;
+    if(level>105)level=75;
+    return {open:open,close:close,high:high,low:low,bullish:bullish};
   }
-  draw();setInterval(draw,350);
+  for(let i=0;i<28;i++)candles.push(makeCandle());
+  function draw(){
+    ctx.clearRect(0,0,420,130);
+    candles.forEach(function(cd,i){
+      const x=8+i*15;
+      ctx.strokeStyle=cd.bullish?'#00e676':'#ff5252';
+      ctx.fillStyle=cd.bullish?'#00e676':'#ff5252';
+      ctx.lineWidth=2;
+      ctx.beginPath();ctx.moveTo(x+4,cd.high);ctx.lineTo(x+4,cd.low);ctx.stroke();
+      const top=Math.min(cd.open,cd.close);
+      const height=Math.max(4,Math.abs(cd.close-cd.open));
+      ctx.fillRect(x,top,8,height);
+    });
+    candles.shift();candles.push(makeCandle());
+  }
+  draw();setInterval(draw,320);
 })();
 
 const pairs=[['XAUUSD','XAU/USD',2,3],['USDCAD','USD/CAD',5,0.002],['GBPJPY','GBP/JPY',3,0.3],['GBPUSD','GBP/USD',5,0.002],['EURUSD','EUR/USD',5,0.0018],['AUDUSD','AUD/USD',5,0.0018]];
@@ -127,6 +146,7 @@ async function scan(){
   grid.innerHTML='';
   for(const pair of pairs){
     const name=pair[0],sym=pair[1],dec=pair[2],minDist=pair[3];
+    const minRange=minDist*0.1;
     msg.textContent='Scanning '+name+'...';
     try{
       const url='https://api.twelvedata.com/time_series?symbol='+encodeURIComponent(sym)+'&interval=15min&outputsize=500&apikey='+encodeURIComponent(key);
@@ -136,11 +156,11 @@ async function scan(){
       const all=j.values.slice().reverse();
       let flatCount=0;
       for(let i=all.length-1;i>=0;i--){
-        if(parseFloat(all[i].high)>parseFloat(all[i].low))break;
+        if(parseFloat(all[i].high)-parseFloat(all[i].low)>minRange)break;
         flatCount++;
       }
       const closed=flatCount>=4;
-      const v=all.filter(x=>parseFloat(x.high)>parseFloat(x.low)).slice(-120);
+      const v=all.filter(x=>parseFloat(x.high)-parseFloat(x.low)>minRange).slice(-120);
       if(v.length<60)throw new Error('Not enough real candles');
       const c=v.map(x=>parseFloat(x.close));
       const h=v.map(x=>parseFloat(x.high));
@@ -180,7 +200,7 @@ async function scan(){
     }
     await new Promise(r=>setTimeout(r,400));
   }
-  msg.textContent='✅ Scan complete v6';
+  msg.textContent='✅ Scan complete v7';
 }
 function calc(){
   const bal=parseFloat(document.getElementById('bal').value)||0;
