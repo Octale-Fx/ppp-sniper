@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>PPP Sniper v3</title>
+<title>PPP Sniper v4</title>
 <style>
 body{margin:0;font-family:Arial,sans-serif;background:#050505;color:#eee;padding:16px}
 h1{color:#00e676;text-align:center;margin:8px 0 2px}
@@ -16,10 +16,22 @@ button{width:100%;padding:14px;margin:6px 0;border:0;border-radius:12px;backgrou
 .pair{font-size:20px;font-weight:bold;color:#00e676}
 .buy{color:#00e676;font-weight:bold}.sell{color:#ff5252;font-weight:bold}.wait{color:#ffeb3b;font-weight:bold}
 label{color:#aaa;font-size:14px}
+#welcome{position:fixed;inset:0;background:#000;z-index:99;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center}
+#welcome h1{font-size:38px}
+#welcome p{color:#ccc;line-height:1.6}
+#spark{width:100%;max-width:420px;height:110px}
 </style>
 </head>
 <body>
-<h1>🎯 PPP SNIPER v3</h1>
+
+<div id="welcome">
+<h1>🎯 PPP SNIPER</h1>
+<canvas id="spark" width="420" height="110"></canvas>
+<p>Welcome PPP Sniper<br>M15 Trend + ADX + ATR<br>Wait for confirmation. No confirmation, no trade.</p>
+<button onclick="enterApp()">ENTER SNIPER</button>
+</div>
+
+<h1>🎯 PPP SNIPER v4</h1>
 <div class="sub">M15 Trend + ADX + ATR Sniper</div>
 
 <div class="box">
@@ -43,15 +55,29 @@ label{color:#aaa;font-size:14px}
 
 <script>
 if('serviceWorker' in navigator){
-  navigator.serviceWorker.getRegistrations().then(function(rs){
-    rs.forEach(function(r){r.unregister();});
-  });
+  navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(r){r.unregister();});});
 }
 if(window.caches){
-  caches.keys().then(function(ks){
-    ks.forEach(function(k){caches.delete(k);});
-  });
+  caches.keys().then(function(ks){ks.forEach(function(k){caches.delete(k);});});
 }
+
+function enterApp(){document.getElementById('welcome').style.display='none';}
+
+(function(){
+  const cv=document.getElementById('spark'),ctx=cv.getContext('2d');
+  let pts=[],p=55;
+  for(let i=0;i<42;i++){p+=(Math.random()-0.42)*10;p=Math.max(12,Math.min(98,p));pts.push(p);}
+  function draw(){
+    ctx.clearRect(0,0,420,110);
+    ctx.strokeStyle='#00e676';ctx.lineWidth=3;ctx.beginPath();
+    pts.forEach(function(y,i){const x=i*10;i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);});
+    ctx.stroke();
+    pts.shift();
+    let last=pts[pts.length-1]+(Math.random()-0.42)*10;
+    pts.push(Math.max(12,Math.min(98,last)));
+  }
+  draw();setInterval(draw,350);
+})();
 
 const pairs=[['XAUUSD','XAU/USD',2,3],['USDCAD','USD/CAD',5,0.002],['GBPJPY','GBP/JPY',3,0.3],['GBPUSD','GBP/USD',5,0.002],['EURUSD','EUR/USD',5,0.0018],['AUDUSD','AUD/USD',5,0.0018]];
 const msg=document.getElementById('msg');
@@ -91,15 +117,11 @@ function adxAtr(h,l,c,n){
   }
   dxs.push(dx());
   for(let i=n;i<tr.length;i++){
-    str=str-str/n+tr[i];
-    sp=sp-sp/n+pdm[i];
-    sm=sm-sm/n+mdm[i];
-    dxs.push(dx());
+    str=str-str/n+tr[i];sp=sp-sp/n+pdm[i];sm=sm-sm/n+mdm[i];dxs.push(dx());
   }
   let adx;
-  if(dxs.length<=n){
-    adx=dxs.reduce((a,b)=>a+b,0)/dxs.length;
-  }else{
+  if(dxs.length<=n){adx=dxs.reduce((a,b)=>a+b,0)/dxs.length;}
+  else{
     adx=dxs.slice(0,n).reduce((a,b)=>a+b,0)/n;
     for(let i=n;i<dxs.length;i++)adx=(adx*(n-1)+dxs[i])/n;
   }
@@ -127,15 +149,17 @@ async function scan(){
       const e20=ema(c,20),e50=ema(c,50);
       const gap=Math.abs(e20-e50);
       const res=adxAtr(h,l,c,14);
+      const momentum=Math.abs(price-c[c.length-15]);
+      const effAdx=res.adx*Math.min(1,momentum/((res.atr*4)||1));
       const bullish=e20>e50;
-      const strongTrend=res.adx>=25&&gap>=minDist*0.25;
+      const strongTrend=effAdx>=25&&gap>=minDist*0.25;
       let sig='WAIT',cls='wait',trade='';
       if(strongTrend&&bullish&&price>e20)sig='BUY';
       if(strongTrend&&!bullish&&price<e20)sig='SELL';
       if(sig==='BUY')cls='buy';
       if(sig==='SELL')cls='sell';
       if(sig==='WAIT'){
-        trade='<b>No trade: need ADX 25+, EMA gap, price confirm EMA20</b>';
+        trade='<b>No trade: need Effective ADX 25+, EMA gap, price confirm EMA20</b>';
       }else{
         const dist=Math.max(res.atr*1.5,minDist);
         const sl=sig==='BUY'?price-dist:price+dist;
@@ -149,14 +173,14 @@ async function scan(){
         +'Trend '+(bullish?'BULLISH':'BEARISH')+'<br>'
         +'EMA20 '+e20.toFixed(dec)+' | EMA50 '+e50.toFixed(dec)+'<br>'
         +'EMA Gap '+gap.toFixed(dec)+'<br>'
-        +'ADX '+res.adx.toFixed(1)+' | ATR '+res.atr.toFixed(dec)+'<br>'
+        +'ADX '+effAdx.toFixed(1)+' (raw '+res.adx.toFixed(1)+') | ATR '+res.atr.toFixed(dec)+'<br>'
         +trade+'</div>';
     }catch(e){
       grid.innerHTML+='<div class="card"><div class="pair">'+name+'</div>Error: '+e.message+'</div>';
     }
     await new Promise(r=>setTimeout(r,400));
   }
-  msg.textContent='✅ Scan complete v3';
+  msg.textContent='✅ Scan complete v4';
 }
 
 function calc(){
