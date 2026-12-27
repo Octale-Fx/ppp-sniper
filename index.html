@@ -42,7 +42,7 @@ label{color:#aaa;font-size:14px}
 <div id="grid"></div>
 
 <script>
-const pairs=[['XAUUSD','XAU/USD',2],['USDCAD','USD/CAD',5],['GBPJPY','GBP/JPY',3],['GBPUSD','GBP/USD',5],['EURUSD','EUR/USD',5],['AUDUSD','AUD/USD',5]];
+const pairs=[['XAUUSD','XAU/USD',2,3],['USDCAD','USD/CAD',5,0.002],['GBPJPY','GBP/JPY',3,0.3],['GBPUSD','GBP/USD',5,0.002],['EURUSD','EUR/USD',5,0.0018],['AUDUSD','AUD/USD',5,0.0018]];
 const msg=document.getElementById('msg');
 const grid=document.getElementById('grid');
 document.getElementById('key').value=localStorage.getItem('ppp_api_key')||'';
@@ -116,14 +116,14 @@ async function scan(){
       const res=adxAtr(h,l,c,14);
       const bullish=e20>e50;
       let sig='WAIT',cls='wait',trade='';
-      if(res.adx>=25&&bullish)sig='BUY';
-      if(res.adx>=25&&!bullish)sig='SELL';
+      if(res.adx>=25&&bullish&&price>e20)sig='BUY';
+      if(res.adx>=25&&!bullish&&price<e20)sig='SELL';
       if(sig==='BUY')cls='buy';
       if(sig==='SELL')cls='sell';
       if(sig==='WAIT'){
-        trade='<b>No trade: ADX '+res.adx.toFixed(1)+' weak</b>';
+        trade='<b>No trade: wait ADX 25+ and price confirm EMA20</b>';
       }else{
-        const dist=res.atr*1.5;
+        const dist=Math.max(res.atr*1.5,pair[3]);
         const sl=sig==='BUY'?price-dist:price+dist;
         const tp=sig==='BUY'?price+dist*1.5:price-dist*1.5;
         trade='<b>Entry '+price.toFixed(dec)+'<br>SL '+sl.toFixed(dec)+'<br>TP '+tp.toFixed(dec)+'<br>Risk:Reward 1:1.5</b>';
