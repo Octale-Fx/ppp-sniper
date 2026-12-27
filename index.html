@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>PPP Sniper v12.6</title>
+<title>PPP Sniper v12.7</title>
 <style>
 body{margin:0;font-family:Arial,sans-serif;background:#050505;color:#eee;padding:14px}
 #intro{position:fixed;inset:0;background:#000;z-index:99;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .7s;overflow:hidden}
@@ -32,7 +32,7 @@ button.on{background:#00e676}
 <button class="enter" onclick="enterApp()">ENTER</button>
 </div>
 
-<h1>🎯 PPP SNIPER v12.6</h1>
+<h1>🎯 PPP SNIPER v12.7</h1>
 <div class="sub">M15 Trend + ADX + ATR<br>Wait for confirmation. No confirmation, no trade.</div>
 
 <div class="box">
@@ -57,7 +57,6 @@ button.on{background:#00e676}
 <div id="grid"></div>
 
 <script>
-// ===== TECH HUD LIVE CHART INTRO =====
 const cv=document.getElementById("candles"),ctx=cv.getContext("2d");
 let W,H,offset=0,baseY=0,tick=0,pulse=0,scanX=0,tickerX=0,frame=0;
 let livePrice=0,trend=0.12;
@@ -164,7 +163,6 @@ drawIntro();
 function enterApp(){document.getElementById("intro").classList.add("hide");}
 setTimeout(enterApp,9000);
 
-// ===== STRATEGY =====
 const PAIRS=[
 {pair:"XAUUSD",symbol:"XAU/USD",minDist:3.0,digits:2},
 {pair:"GBPJPY",symbol:"GBP/JPY",minDist:0.30,digits:3},
@@ -236,7 +234,6 @@ ema20:x.ema20,ema50:x.ema50,adx:x.adx,atr:x.atr,entry:price,
 sl:signal==="BUY"?price-dist:price+dist,
 tp:signal==="BUY"?price+dist*1.5:price-dist*1.5};}
 
-// ===== AUTO SCAN =====
 let autoOn=false,autoTimer=null,countTimer=null,lastSignals={};
 function nextQuarter(){
 const now=new Date(),next=new Date(now);
@@ -250,13 +247,18 @@ o.frequency.value=880;o.connect(g);g.connect(ac.destination);
 g.gain.setValueAtTime(0.25,ac.currentTime);
 o.start();o.stop(ac.currentTime+0.45);}catch(e){}}
 function alertSignal(r){
+try{
 const f=n=>n.toFixed(r.digits);
 const text=`🎯 PPP Sniper ${r.signal} ${r.pair} Entry ${f(r.entry)} SL ${f(r.sl)} TP ${f(r.tp)} Confirm TradingView`;
 document.getElementById("autoMsg").innerText=text;
 if(navigator.vibrate)navigator.vibrate([250,120,250,120,400]);
 beep();
-if("Notification"in window&&Notification.permission==="granted"){
-new Notification("🎯 PPP Sniper "+r.signal+" "+r.pair,{body:text});}}
+if("Notification"in window&&Notification.permission==="granted"&&navigator.serviceWorker){
+navigator.serviceWorker.ready.then(reg=>{
+reg.showNotification("🎯 PPP Sniper "+r.signal+" "+r.pair,{body:text});
+}).catch(()=>{});
+}
+}catch(e){}}
 async function toggleAuto(){
 autoOn=!autoOn;
 const btn=document.getElementById("autoBtn");
@@ -264,8 +266,10 @@ btn.innerText="AUTO SCAN: "+(autoOn?"ON":"OFF");
 btn.classList.toggle("on",autoOn);
 if(!autoOn){clearTimeout(autoTimer);clearInterval(countTimer);
 document.getElementById("autoMsg").innerText="Auto scan off";return;}
+try{
 if("Notification"in window&&Notification.permission==="default"){
 await Notification.requestPermission();}
+}catch(e){}
 await scan();
 scheduleAuto();}
 function scheduleAuto(){
@@ -298,11 +302,8 @@ const raw=data.values.map(v=>({
 datetime:v.datetime,open:+v.open,high:+v.high,low:+v.low,close:+v.close}));
 const candles=cleanCandles(raw);
 const r=calculate(item,candles),cls=r.signal.toLowerCase(),f=n=>n.toFixed(item.digits);
-
-// alert only on new BUY/SELL change
 if(autoOn&&r.signal!=="WAIT"&&lastSignals[r.pair]!==r.signal)alertSignal(r);
 lastSignals[r.pair]=r.signal;
-
 grid.innerHTML+=`<div class="card"><div class="pair">🎯 ${r.pair}</div>
 <span class="label">Signal:</span> <span class="${cls}">${r.signal}</span><br>
 <span class="label">Price:</span> ${f(r.price)}<br>
