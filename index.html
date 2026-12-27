@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>PPP Sniper v4</title>
+<title>PPP Sniper v5</title>
 <style>
 body{margin:0;font-family:Arial,sans-serif;background:#050505;color:#eee;padding:16px}
 h1{color:#00e676;text-align:center;margin:8px 0 2px}
@@ -31,7 +31,7 @@ label{color:#aaa;font-size:14px}
 <button onclick="enterApp()">ENTER SNIPER</button>
 </div>
 
-<h1>🎯 PPP SNIPER v4</h1>
+<h1>🎯 PPP SNIPER v5</h1>
 <div class="sub">M15 Trend + ADX + ATR Sniper</div>
 
 <div class="box">
@@ -60,19 +60,15 @@ if('serviceWorker' in navigator){
 if(window.caches){
   caches.keys().then(function(ks){ks.forEach(function(k){caches.delete(k);});});
 }
-
 function enterApp(){document.getElementById('welcome').style.display='none';}
-
 (function(){
   const cv=document.getElementById('spark'),ctx=cv.getContext('2d');
   let pts=[],p=55;
   for(let i=0;i<42;i++){p+=(Math.random()-0.42)*10;p=Math.max(12,Math.min(98,p));pts.push(p);}
   function draw(){
-    ctx.clearRect(0,0,420,110);
-    ctx.strokeStyle='#00e676';ctx.lineWidth=3;ctx.beginPath();
+    ctx.clearRect(0,0,420,110);ctx.strokeStyle='#00e676';ctx.lineWidth=3;ctx.beginPath();
     pts.forEach(function(y,i){const x=i*10;i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);});
-    ctx.stroke();
-    pts.shift();
+    ctx.stroke();pts.shift();
     let last=pts[pts.length-1]+(Math.random()-0.42)*10;
     pts.push(Math.max(12,Math.min(98,last)));
   }
@@ -90,14 +86,12 @@ function saveKey(){
   localStorage.setItem('ppp_api_key',k);
   msg.textContent='✅ Key saved. Now tap SCAN';
 }
-
 function ema(c,n){
   const k=2/(n+1);
   let e=c.slice(0,n).reduce((a,b)=>a+b,0)/n;
   for(let i=n;i<c.length;i++)e=c[i]*k+e*(1-k);
   return e;
 }
-
 function adxAtr(h,l,c,n){
   n=n||14;
   const tr=[],pdm=[],mdm=[];
@@ -127,7 +121,6 @@ function adxAtr(h,l,c,n){
   }
   return {adx:adx,atr:str/n};
 }
-
 async function scan(){
   const key=document.getElementById('key').value.trim()||localStorage.getItem('ppp_api_key')||'';
   if(!key){msg.textContent='Paste key, SAVE, then SCAN';return;}
@@ -150,16 +143,17 @@ async function scan(){
       const gap=Math.abs(e20-e50);
       const res=adxAtr(h,l,c,14);
       const momentum=Math.abs(price-c[c.length-15]);
-      const effAdx=res.adx*Math.min(1,momentum/((res.atr*4)||1));
+      const flat=momentum<res.atr;
+      const strength=res.adx*Math.min(1,momentum/((res.atr*4)||1));
       const bullish=e20>e50;
-      const strongTrend=effAdx>=25&&gap>=minDist*0.25;
+      const strongTrend=!flat&&strength>=25&&gap>=minDist*0.25;
       let sig='WAIT',cls='wait',trade='';
       if(strongTrend&&bullish&&price>e20)sig='BUY';
       if(strongTrend&&!bullish&&price<e20)sig='SELL';
       if(sig==='BUY')cls='buy';
       if(sig==='SELL')cls='sell';
       if(sig==='WAIT'){
-        trade='<b>No trade: need Effective ADX 25+, EMA gap, price confirm EMA20</b>';
+        trade=flat?'<b>⚠️ MARKET FLAT / CLOSED. No trade.</b>':'<b>No trade: need Strength 25+, EMA gap, price confirm EMA20</b>';
       }else{
         const dist=Math.max(res.atr*1.5,minDist);
         const sl=sig==='BUY'?price-dist:price+dist;
@@ -170,19 +164,19 @@ async function scan(){
         +'<span class="'+cls+'">'+sig+'</span><br>'
         +'Price '+price.toFixed(dec)+'<br>'
         +'Candle '+candleTime+'<br>'
+        +'Market '+(flat?'⚠️ FLAT / CLOSED':'MOVING')+'<br>'
         +'Trend '+(bullish?'BULLISH':'BEARISH')+'<br>'
         +'EMA20 '+e20.toFixed(dec)+' | EMA50 '+e50.toFixed(dec)+'<br>'
         +'EMA Gap '+gap.toFixed(dec)+'<br>'
-        +'ADX '+effAdx.toFixed(1)+' (raw '+res.adx.toFixed(1)+') | ATR '+res.atr.toFixed(dec)+'<br>'
+        +'ADX '+res.adx.toFixed(1)+' | Strength '+strength.toFixed(1)+' | ATR '+res.atr.toFixed(dec)+'<br>'
         +trade+'</div>';
     }catch(e){
       grid.innerHTML+='<div class="card"><div class="pair">'+name+'</div>Error: '+e.message+'</div>';
     }
     await new Promise(r=>setTimeout(r,400));
   }
-  msg.textContent='✅ Scan complete v4';
+  msg.textContent='✅ Scan complete v5';
 }
-
 function calc(){
   const bal=parseFloat(document.getElementById('bal').value)||0;
   const risk=parseFloat(document.getElementById('risk').value)||0;
