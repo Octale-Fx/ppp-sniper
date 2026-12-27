@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>PPP Sniper v12.2</title>
+<title>PPP Sniper v12.3</title>
 <style>
 body{margin:0;font-family:Arial,sans-serif;background:#050505;color:#eee;padding:14px}
 #intro{position:fixed;inset:0;background:#000;z-index:99;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .7s}
@@ -31,7 +31,7 @@ button{width:100%;padding:15px;border:0;border-radius:12px;background:#d4af37;co
 <button class="enter" onclick="enterApp()">ENTER</button>
 </div>
 
-<h1>🎯 PPP SNIPER v12.2</h1>
+<h1>🎯 PPP SNIPER v12.3</h1>
 <div class="sub">M15 Trend + ADX + ATR<br>Wait for confirmation. No confirmation, no trade.</div>
 
 <div class="box">
@@ -98,8 +98,6 @@ const riskMoney=bal*risk/100,lot=sl>0?riskMoney/(sl*10):0;
 document.getElementById("lotOut").innerText="Risk $"+riskMoney.toFixed(2)+" | Lot "+lot.toFixed(2);}
 
 function ema(v,p){const k=2/(p+1);let r=v[0];for(let i=1;i<v.length;i++)r=v[i]*k+r*(1-k);return r;}
-function wilder(v,p){let r=v.slice(0,p).reduce((a,b)=>a+b,0);
-for(let i=p;i<v.length;i++)r=r-r/p+v[i];return r;}
 
 function indicators(candles){
 const closes=candles.map(c=>c.close);
@@ -110,13 +108,11 @@ tr.push(Math.max(c.high-c.low,Math.abs(c.high-p.close),Math.abs(c.low-p.close)))
 const up=c.high-p.high,down=p.low-c.low;
 pd.push(up>down&&up>0?up:0);md.push(down>up&&down>0?down:0);}
 
-// Wilder smoothing step by step, same method as Pine ta.dmi / ta.atr
 let trS=tr.slice(0,14).reduce((a,b)=>a+b,0);
 let pdS=pd.slice(0,14).reduce((a,b)=>a+b,0);
 let mdS=md.slice(0,14).reduce((a,b)=>a+b,0);
 const dxHist=[];
-function pushDX(){
-const pdi=100*pdS/trS,mdi=100*mdS/trS;
+function pushDX(){const pdi=100*pdS/trS,mdi=100*mdS/trS;
 dxHist.push(100*Math.abs(pdi-mdi)/(pdi+mdi));}
 pushDX();
 for(let i=14;i<tr.length;i++){
@@ -124,9 +120,7 @@ trS=trS-trS/14+tr[i];pdS=pdS-pdS/14+pd[i];mdS=mdS-mdS/14+md[i];pushDX();}
 
 let adx=dxHist.slice(0,14).reduce((a,b)=>a+b,0)/14;
 for(let i=14;i<dxHist.length;i++)adx=((adx*13)+dxHist[i])/14;
-
-return{ema20:ema(closes,20),ema50:ema(closes,50),adx,atr:trS/14};
-}
+return{ema20:ema(closes,20),ema50:ema(closes,50),adx,atr:trS/14};}
 
 function calculate(item,candles){
 const price=candles[candles.length-1].close,x=indicators(candles);
@@ -150,15 +144,18 @@ for(const item of PAIRS){
 try{
 const url="https://api.twelvedata.com/time_series?symbol="+
 encodeURIComponent(item.symbol)+
-"&interval=15min&outputsize=1000&apikey="+encodeURIComponent(key);
+"&interval=15min&outputsize=1000&order=ASC&timezone=UTC&apikey="+
+encodeURIComponent(key);
 const data=await(await fetch(url)).json();
 if(!data.values)throw new Error(data.message||"No data");
-const candles=data.values.slice().reverse().map(v=>({
-open:+v.open,high:+v.high,low:+v.low,close:+v.close}));
+const candles=data.values.map(v=>({
+datetime:v.datetime,open:+v.open,high:+v.high,low:+v.low,close:+v.close}));
 const r=calculate(item,candles),cls=r.signal.toLowerCase(),f=n=>n.toFixed(item.digits);
 grid.innerHTML+=`<div class="card"><div class="pair">🎯 ${r.pair}</div>
 <span class="label">Signal:</span> <span class="${cls}">${r.signal}</span><br>
 <span class="label">Price:</span> ${f(r.price)}<br>
+<span class="label">Last candle:</span> ${candles[candles.length-1].datetime} UTC<br>
+<span class="label">Candles:</span> ${candles.length}<br>
 <span class="label">Trend:</span> ${r.trend}<br>
 <span class="label">EMA20:</span> ${f(r.ema20)}<br>
 <span class="label">EMA50:</span> ${f(r.ema50)}<br>
