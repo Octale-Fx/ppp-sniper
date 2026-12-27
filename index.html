@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>PPP Sniper v10</title>
+<title>PPP Sniper v11</title>
 <style>
 body{margin:0;font-family:Arial,sans-serif;background:#050505;color:#eee;padding:16px}
 h1{color:#00e676;text-align:center;margin:8px 0 2px}
@@ -31,7 +31,7 @@ label{color:#aaa;font-size:14px}
 <button onclick="enterApp()">ENTER SNIPER</button>
 </div>
 
-<h1>🎯 PPP SNIPER v10</h1>
+<h1>🎯 PPP SNIPER v11</h1>
 <div class="sub">M15 Trend + ADX + ATR Sniper</div>
 
 <div class="box">
@@ -140,10 +140,15 @@ function adxAtr(h,l,c,n){
   }
   return {adx:adx,atr:str/n};
 }
-function isWeekday(dt){
+function isRealCandle(dt){
   const d=new Date(dt.replace(' ','T'));
   const day=d.getDay();
-  return day>=1&&day<=5;
+  if(day<1||day>5)return false;
+  const md=dt.slice(5,10);
+  const hour=parseInt(dt.slice(11,13),10);
+  if(md==='12-25'||md==='01-01')return false;
+  if((md==='12-24'||md==='12-31')&&hour>=22)return false;
+  return true;
 }
 async function scan(){
   const key=document.getElementById('key').value.trim()||localStorage.getItem('ppp_api_key')||'';
@@ -161,7 +166,7 @@ async function scan(){
       const j=await r.json();
       if(!j.values)throw new Error(j.message||'No data');
       const all=j.values.slice().reverse();
-      let v=all.filter(x=>isWeekday(x.datetime));
+      let v=all.filter(x=>isRealCandle(x.datetime));
       let trimmed=0;
       while(v.length>100){
         const last=v[v.length-1];
@@ -171,7 +176,7 @@ async function scan(){
       }
       const closed=weekend||trimmed>=4;
       v=v.slice(-300);
-      if(v.length<100)throw new Error('Not enough weekday candles');
+      if(v.length<100)throw new Error('Not enough real candles');
       const c=v.map(x=>parseFloat(x.close));
       const h=v.map(x=>parseFloat(x.high));
       const l=v.map(x=>parseFloat(x.low));
@@ -210,7 +215,7 @@ async function scan(){
     }
     await new Promise(r=>setTimeout(r,400));
   }
-  msg.textContent='✅ Scan complete v10';
+  msg.textContent='✅ Scan complete v11';
 }
 function calc(){
   const bal=parseFloat(document.getElementById('bal').value)||0;
