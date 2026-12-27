@@ -3,9 +3,15 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>PPP Sniper v12</title>
+<title>PPP Sniper v12.1</title>
 <style>
 body{margin:0;font-family:Arial,sans-serif;background:#050505;color:#eee;padding:14px}
+#intro{position:fixed;inset:0;background:#000;z-index:99;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .7s}
+#intro.hide{opacity:0;pointer-events:none}
+#candles{width:100%;height:46vh}
+.logo{font-size:42px;font-weight:bold;color:#d4af37;letter-spacing:2px;text-align:center}
+.tag{color:#fff;text-align:center;margin-top:8px;line-height:1.5}
+.enter{width:auto;padding:14px 34px;margin-top:22px}
 h1{color:#d4af37;text-align:center;margin:8px 0 2px}
 .sub{text-align:center;color:#aaa;margin-bottom:14px}
 .box{background:#111;border:1px solid #d4af37;border-radius:14px;padding:14px;margin:12px 0}
@@ -18,7 +24,15 @@ button{width:100%;padding:15px;border:0;border-radius:12px;background:#d4af37;co
 </style>
 </head>
 <body>
-<h1>🎯 PPP SNIPER v12</h1>
+
+<div id="intro">
+  <canvas id="candles"></canvas>
+  <div class="logo">🎯 PPP SNIPER</div>
+  <div class="tag">M15 Trend + ADX + ATR<br>Wait for confirmation. No confirmation, no trade.</div>
+  <button class="enter" onclick="enterApp()">ENTER</button>
+</div>
+
+<h1>🎯 PPP SNIPER v12.1</h1>
 <div class="sub">M15 Trend + ADX + ATR<br>Wait for confirmation. No confirmation, no trade.</div>
 
 <div class="box">
@@ -41,6 +55,61 @@ button{width:100%;padding:15px;border:0;border-radius:12px;background:#d4af37;co
 <div id="grid"></div>
 
 <script>
+// INTRO MOVING CANDLES
+const cv=document.getElementById("candles"),ctx=cv.getContext("2d");
+let W,H,candleData=[],offset=0,baseY=0;
+function resize(){
+ W=cv.width=cv.offsetWidth*devicePixelRatio;
+ H=cv.height=cv.offsetHeight*devicePixelRatio;
+ baseY=H*0.55;
+}
+resize();addEventListener("resize",resize);
+let price=0;
+for(let i=0;i<70;i++){
+ const open=price;
+ price+=(Math.random()-0.46)*34;
+ candleData.push({open,close:price,
+  high:Math.max(open,price)+Math.random()*18,
+  low:Math.min(open,price)-Math.random()*18});
+}
+function drawIntro(){
+ ctx.clearRect(0,0,W,H);
+ ctx.strokeStyle="rgba(212,175,55,.18)";
+ for(let y=0;y<H;y+=42*devicePixelRatio){
+  ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();
+ }
+ const cw=18*devicePixelRatio,gap=10*devicePixelRatio;
+ offset+=1.1*devicePixelRatio;
+ if(offset>cw+gap){
+  offset=0;
+  const open=candleData[candleData.length-1].close;
+  const close=open+(Math.random()-0.46)*34;
+  candleData.push({open,close,
+   high:Math.max(open,close)+Math.random()*18,
+   low:Math.min(open,close)-Math.random()*18});
+  candleData.shift();
+ }
+ candleData.forEach((c,i)=>{
+  const x=i*(cw+gap)-offset;
+  const up=c.close>=c.open;
+  ctx.strokeStyle=up?"#00e676":"#ff5252";
+  ctx.fillStyle=up?"#00e676":"#ff5252";
+  ctx.lineWidth=2*devicePixelRatio;
+  ctx.beginPath();
+  ctx.moveTo(x+cw/2,baseY-c.high*devicePixelRatio);
+  ctx.lineTo(x+cw/2,baseY-c.low*devicePixelRatio);
+  ctx.stroke();
+  const top=baseY-Math.max(c.open,c.close)*devicePixelRatio;
+  const h=Math.max(4*devicePixelRatio,Math.abs(c.close-c.open)*devicePixelRatio);
+  ctx.fillRect(x,top,cw,h);
+ });
+ requestAnimationFrame(drawIntro);
+}
+drawIntro();
+function enterApp(){document.getElementById("intro").classList.add("hide");}
+setTimeout(enterApp,6000);
+
+// STRATEGY
 const PAIRS=[
  {pair:"XAUUSD",symbol:"XAU/USD",minDist:3.0,digits:2},
  {pair:"GBPJPY",symbol:"GBP/JPY",minDist:0.30,digits:3},
@@ -49,136 +118,82 @@ const PAIRS=[
  {pair:"USDCAD",symbol:"USD/CAD",minDist:0.0020,digits:5},
  {pair:"AUDUSD",symbol:"AUD/USD",minDist:0.0018,digits:5}
 ];
-
 document.getElementById("key").value=localStorage.getItem("ppp_td_key")||"";
-
 function saveKey(){
  localStorage.setItem("ppp_td_key",document.getElementById("key").value.trim());
  document.getElementById("msg").innerText="Key saved ✅ Now SCAN";
 }
-
 function calcLot(){
- const bal=+document.getElementById("bal").value;
- const risk=+document.getElementById("risk").value;
- const sl=+document.getElementById("slpips").value;
+ const bal=+balEl.value,risk=+riskEl.value,sl=+slEl.value;
  const riskMoney=bal*risk/100;
  const lot=sl>0?riskMoney/(sl*10):0;
- document.getElementById("lotOut").innerText=
-  "Risk $"+riskMoney.toFixed(2)+" | Lot "+lot.toFixed(2);
+ lotOut.innerText="Risk $"+riskMoney.toFixed(2)+" | Lot "+lot.toFixed(2);
 }
+const balEl=document.getElementById("bal"),riskEl=document.getElementById("risk"),
+slEl=document.getElementById("slpips"),lotOut=document.getElementById("lotOut");
 
-function ema(values,period){
- const k=2/(period+1);
- let r=values[0];
- for(let i=1;i<values.length;i++) r=values[i]*k+r*(1-k);
- return r;
-}
-
-function wilder(values,period){
- let r=values.slice(0,period).reduce((a,b)=>a+b,0);
- for(let i=period;i<values.length;i++) r=r-r/period+values[i];
- return r;
-}
+function ema(v,p){const k=2/(p+1);let r=v[0];for(let i=1;i<v.length;i++)r=v[i]*k+r*(1-k);return r;}
+function wilder(v,p){let r=v.slice(0,p).reduce((a,b)=>a+b,0);for(let i=p;i<v.length;i++)r=r-r/p+v[i];return r;}
 
 function indicators(candles){
  const closes=candles.map(c=>c.close);
- const ema20=ema(closes,20), ema50=ema(closes,50);
-
  function dxAt(end){
   const tr=[],pd=[],md=[];
   for(let i=1;i<end;i++){
    const c=candles[i],p=candles[i-1];
    tr.push(Math.max(c.high-c.low,Math.abs(c.high-p.close),Math.abs(c.low-p.close)));
-   const up=c.high-p.high, down=p.low-c.low;
-   pd.push(up>down&&up>0?up:0);
-   md.push(down>up&&down>0?down:0);
+   const up=c.high-p.high,down=p.low-c.low;
+   pd.push(up>down&&up>0?up:0);md.push(down>up&&down>0?down:0);
   }
-  const ts=wilder(tr,14);
-  const pdi=100*wilder(pd,14)/ts;
-  const mdi=100*wilder(md,14)/ts;
-  return {dx:100*Math.abs(pdi-mdi)/(pdi+mdi),atr:ts/14};
+  const ts=wilder(tr,14),pdi=100*wilder(pd,14)/ts,mdi=100*wilder(md,14)/ts;
+  return{dx:100*Math.abs(pdi-mdi)/(pdi+mdi),atr:ts/14};
  }
-
- const dxHistory=[];
- let atr=0;
- for(let end=29;end<=candles.length;end++){
-  const r=dxAt(end);
-  dxHistory.push(r.dx);
-  atr=r.atr;
- }
-
- let adx=dxHistory.slice(0,14).reduce((a,b)=>a+b,0)/14;
- for(let i=14;i<dxHistory.length;i++) adx=((adx*13)+dxHistory[i])/14;
-
- return {ema20,ema50,adx,atr};
+ const hist=[];let atr=0;
+ for(let end=29;end<=candles.length;end++){const r=dxAt(end);hist.push(r.dx);atr=r.atr;}
+ let adx=hist.slice(0,14).reduce((a,b)=>a+b,0)/14;
+ for(let i=14;i<hist.length;i++)adx=((adx*13)+hist[i])/14;
+ return{ema20:ema(closes,20),ema50:ema(closes,50),adx,atr};
 }
 
 function calculate(item,candles){
- const price=candles[candles.length-1].close;
- const x=indicators(candles);
- const gap=Math.abs(x.ema20-x.ema50);
- const bullish=x.ema20>x.ema50;
- const strong=x.adx>=25 && gap>=item.minDist*0.25;
-
+ const price=candles[candles.length-1].close,x=indicators(candles);
+ const gap=Math.abs(x.ema20-x.ema50),bullish=x.ema20>x.ema50;
+ const strong=x.adx>=25&&gap>=item.minDist*0.25;
  let signal="WAIT";
- if(strong&&bullish&&price>x.ema20) signal="BUY";
- if(strong&&!bullish&&price<x.ema20) signal="SELL";
-
+ if(strong&&bullish&&price>x.ema20)signal="BUY";
+ if(strong&&!bullish&&price<x.ema20)signal="SELL";
  const dist=Math.max(x.atr*1.5,item.minDist);
- return {
-  ...item,signal,price,
-  trend:bullish?"BULLISH":"BEARISH",
-  ema20:x.ema20,ema50:x.ema50,adx:x.adx,atr:x.atr,
-  entry:price,
-  sl:signal==="BUY"?price-dist:price+dist,
-  tp:signal==="BUY"?price+dist*1.5:price-dist*1.5
- };
+ return{...item,signal,price,trend:bullish?"BULLISH":"BEARISH",
+ ema20:x.ema20,ema50:x.ema50,adx:x.adx,atr:x.atr,entry:price,
+ sl:signal==="BUY"?price-dist:price+dist,
+ tp:signal==="BUY"?price+dist*1.5:price-dist*1.5};
 }
 
 async function scan(){
- const key=document.getElementById("key").value.trim();
- const msg=document.getElementById("msg");
- const grid=document.getElementById("grid");
+ const key=document.getElementById("key").value.trim(),msg=document.getElementById("msg"),grid=document.getElementById("grid");
  if(!key){msg.innerText="Paste API key first";return;}
- saveKey();
- grid.innerHTML="";
- msg.innerText="Scanning M15...";
-
+ saveKey();grid.innerHTML="";msg.innerText="Scanning M15...";
  for(const item of PAIRS){
   try{
-   const url="https://api.twelvedata.com/time_series?symbol="+
-    encodeURIComponent(item.symbol)+
-    "&interval=15min&outputsize=200&apikey="+encodeURIComponent(key);
-   const res=await fetch(url);
-   const data=await res.json();
-   if(!data.values) throw new Error(data.message||"No data");
-
-   const candles=data.values.slice().reverse().map(v=>({
-    open:+v.open,high:+v.high,low:+v.low,close:+v.close
-   }));
-
-   const r=calculate(item,candles);
-   const cls=r.signal.toLowerCase();
-   const f=n=>n.toFixed(item.digits);
-
-   grid.innerHTML+=`
-   <div class="card">
-    <div class="pair">🎯 ${r.pair}</div>
-    <span class="label">Signal:</span> <span class="${cls}">${r.signal}</span><br>
-    <span class="label">Price:</span> ${f(r.price)}<br>
-    <span class="label">Trend:</span> ${r.trend}<br>
-    <span class="label">EMA20:</span> ${f(r.ema20)}<br>
-    <span class="label">EMA50:</span> ${f(r.ema50)}<br>
-    <span class="label">ADX:</span> ${r.adx.toFixed(1)}<br>
-    <span class="label">ATR:</span> ${f(r.atr)}<br>
-    ${r.signal==="WAIT"
-      ? `<span class="label">Action:</span> <span class="wait">No trade</span>`
-      : `<span class="label">Entry / SL / TP:</span>
-         <span class="${cls}">${f(r.entry)} / ${f(r.sl)} / ${f(r.tp)}</span>`}
+   const url="https://api.twelvedata.com/time_series?symbol="+encodeURIComponent(item.symbol)+
+   "&interval=15min&outputsize=200&apikey="+encodeURIComponent(key);
+   const data=await(await fetch(url)).json();
+   if(!data.values)throw new Error(data.message||"No data");
+   const candles=data.values.slice().reverse().map(v=>({open:+v.open,high:+v.high,low:+v.low,close:+v.close}));
+   const r=calculate(item,candles),cls=r.signal.toLowerCase(),f=n=>n.toFixed(item.digits);
+   grid.innerHTML+=`<div class="card"><div class="pair">🎯 ${r.pair}</div>
+   <span class="label">Signal:</span> <span class="${cls}">${r.signal}</span><br>
+   <span class="label">Price:</span> ${f(r.price)}<br>
+   <span class="label">Trend:</span> ${r.trend}<br>
+   <span class="label">EMA20:</span> ${f(r.ema20)}<br>
+   <span class="label">EMA50:</span> ${f(r.ema50)}<br>
+   <span class="label">ADX:</span> ${r.adx.toFixed(1)}<br>
+   <span class="label">ATR:</span> ${f(r.atr)}<br>
+   ${r.signal==="WAIT"?`<span class="label">Action:</span> <span class="wait">No trade</span>`
+   :`<span class="label">Entry / SL / TP:</span> <span class="${cls}">${f(r.entry)} / ${f(r.sl)} / ${f(r.tp)}</span>`}
    </div>`;
   }catch(e){
-   grid.innerHTML+=`<div class="card"><div class="pair">${item.pair}</div>
-   <span class="sell">Error: ${e.message}</span></div>`;
+   grid.innerHTML+=`<div class="card"><div class="pair">${item.pair}</div><span class="sell">Error: ${e.message}</span></div>`;
   }
  }
  msg.innerText="Scan complete ✅ Compare with TradingView";
