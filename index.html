@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>PPP Sniper v12.5</title>
+<title>PPP Sniper v12.6</title>
 <style>
 body{margin:0;font-family:Arial,sans-serif;background:#050505;color:#eee;padding:14px}
 #intro{position:fixed;inset:0;background:#000;z-index:99;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .7s;overflow:hidden}
@@ -17,10 +17,11 @@ h1{color:#d4af37;text-align:center;margin:8px 0 2px}
 .box{background:#111;border:1px solid #d4af37;border-radius:14px;padding:14px;margin:12px 0}
 input{width:100%;box-sizing:border-box;padding:13px;margin:8px 0;border-radius:10px;border:1px solid #333;background:#000;color:#fff}
 button{width:100%;padding:15px;border:0;border-radius:12px;background:#d4af37;color:#000;font-weight:bold;font-size:16px;margin-top:8px}
+button.on{background:#00e676}
 .card{background:#111;border:1px solid #333;border-radius:14px;padding:14px;margin:10px 0;line-height:1.65}
 .buy{color:#00e676;font-weight:bold}.sell{color:#ff5252;font-weight:bold}.wait{color:#ffeb3b;font-weight:bold}
 .label{color:#aaa}.pair{font-size:20px;font-weight:bold;color:#d4af37}
-#msg{text-align:center;color:#ffeb3b;margin:10px}
+#msg,#autoMsg{text-align:center;color:#ffeb3b;margin:10px}
 </style>
 </head>
 <body>
@@ -31,7 +32,7 @@ button{width:100%;padding:15px;border:0;border-radius:12px;background:#d4af37;co
 <button class="enter" onclick="enterApp()">ENTER</button>
 </div>
 
-<h1>🎯 PPP SNIPER v12.5</h1>
+<h1>🎯 PPP SNIPER v12.6</h1>
 <div class="sub">M15 Trend + ADX + ATR<br>Wait for confirmation. No confirmation, no trade.</div>
 
 <div class="box">
@@ -39,6 +40,8 @@ button{width:100%;padding:15px;border:0;border-radius:12px;background:#d4af37;co
 <input id="key" type="password" placeholder="Paste API key">
 <button onclick="saveKey()">SAVE KEY</button>
 <button onclick="scan()">SCAN MARKET M15</button>
+<button id="autoBtn" onclick="toggleAuto()">AUTO SCAN: OFF</button>
+<div id="autoMsg">Auto scan off</div>
 <div id="msg">Paste key, SAVE, then SCAN</div>
 </div>
 
@@ -70,7 +73,6 @@ high:Math.max(open,livePrice)+Math.random()*14,
 low:Math.min(open,livePrice)-Math.random()*14});}
 candleData.push({open:livePrice,close:livePrice,high:livePrice,low:livePrice});
 for(let i=0;i<26;i++)nodes.push({x:Math.random(),y:Math.random(),s:Math.random()*2+1,ph:Math.random()*6});
-
 function hudPanel(x,y,w,h,title,lines){
 ctx.strokeStyle="rgba(212,175,55,.55)";ctx.lineWidth=1.2*devicePixelRatio;
 ctx.fillStyle="rgba(0,20,10,.45)";ctx.fillRect(x,y,w,h);ctx.strokeRect(x,y,w,h);
@@ -78,49 +80,34 @@ ctx.fillStyle="#d4af37";ctx.font=`bold ${11*devicePixelRatio}px monospace`;
 ctx.fillText(title,x+8*devicePixelRatio,y+16*devicePixelRatio);
 ctx.font=`${11*devicePixelRatio}px monospace`;
 lines.forEach((t,i)=>{ctx.fillStyle=i%2?"#00e676":"#cfd8dc";
-ctx.fillText(t,x+8*devicePixelRatio,y+(34+i*16)*devicePixelRatio);});
-}
+ctx.fillText(t,x+8*devicePixelRatio,y+(34+i*16)*devicePixelRatio);});}
 function corner(x,y,dx,dy){ctx.strokeStyle="#d4af37";ctx.lineWidth=2.5*devicePixelRatio;
-ctx.beginPath();ctx.moveTo(x+dx*26*devicePixelRatio,y);ctx.lineTo(x,y);ctx.lineTo(x,y+dy*26*devicePixelRatio);ctx.stroke();}
-
+ctx.beginPath();ctx.moveTo(x+dx*26*devicePixelRatio,y);ctx.lineTo(x,y);
+ctx.lineTo(x,y+dy*26*devicePixelRatio);ctx.stroke();}
 function drawIntro(){
-frame++;tick++;pulse+=0.12;
-ctx.clearRect(0,0,W,H);
+frame++;tick++;pulse+=0.12;ctx.clearRect(0,0,W,H);
 const bg=ctx.createLinearGradient(0,0,0,H);
 bg.addColorStop(0,"#02120a");bg.addColorStop(0.6,"#000");bg.addColorStop(1,"#120e02");
 ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
-
-// tech grid
 ctx.strokeStyle="rgba(0,230,118,.10)";ctx.lineWidth=1;
 for(let x=0;x<W;x+=34*devicePixelRatio){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();}
 for(let y=0;y<H;y+=34*devicePixelRatio){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
-
-// circuit nodes + links
-nodes.forEach((n,i)=>{
- const x=n.x*W,y=n.y*H;
- if(i>0){const p=nodes[i-1];ctx.strokeStyle="rgba(212,175,55,.13)";
- ctx.beginPath();ctx.moveTo(p.x*W,p.y*H);ctx.lineTo(x,p.y*H);ctx.lineTo(x,y);ctx.stroke();}
- ctx.fillStyle=`rgba(0,230,118,${0.35+0.35*Math.sin(pulse+n.ph)})`;
- ctx.beginPath();ctx.arc(x,y,n.s*devicePixelRatio,0,Math.PI*2);ctx.fill();
-});
-
-// ticker stream top
+nodes.forEach((n,i)=>{const x=n.x*W,y=n.y*H;
+if(i>0){const p=nodes[i-1];ctx.strokeStyle="rgba(212,175,55,.13)";
+ctx.beginPath();ctx.moveTo(p.x*W,p.y*H);ctx.lineTo(x,p.y*H);ctx.lineTo(x,y);ctx.stroke();}
+ctx.fillStyle=`rgba(0,230,118,${0.35+0.35*Math.sin(pulse+n.ph)})`;
+ctx.beginPath();ctx.arc(x,y,n.s*devicePixelRatio,0,Math.PI*2);ctx.fill();});
 tickerX-=1.4*devicePixelRatio;
-const ticker=" XAUUSD ▲ 3639.78   EURUSD ▲ 1.07140   GBPJPY ▼ 207.000   GBPUSD ▲ 1.27880   USDCAD ▲ 1.43568   AUDUSD ▼ 0.65140   ADX SCAN ACTIVE   M15 SYSTEM ONLINE  ";
+const ticker=" XAUUSD ▲   EURUSD ▲   GBPJPY ▼   GBPUSD ▲   USDCAD ▲   AUDUSD ▼   ADX SCAN ACTIVE   M15 SYSTEM ONLINE  ";
 ctx.font=`bold ${12*devicePixelRatio}px monospace`;ctx.fillStyle="#00e676";
-const tw=ctx.measureText(ticker).width;
-if(tickerX<-tw)tickerX=0;
+const tw=ctx.measureText(ticker).width;if(tickerX<-tw)tickerX=0;
 ctx.fillText(ticker,tickerX,20*devicePixelRatio);
 ctx.fillText(ticker,tickerX+tw,20*devicePixelRatio);
-
-// HUD panels
 const adxFake=(24+Math.sin(frame*0.02)*7).toFixed(1);
 hudPanel(10*devicePixelRatio,34*devicePixelRatio,132*devicePixelRatio,92*devicePixelRatio,
 "◉ SNIPER CORE",["EMA20  LOCK","EMA50  LOCK","ADX    "+adxFake,"ATR    SCAN"]);
 hudPanel(W-142*devicePixelRatio,34*devicePixelRatio,132*devicePixelRatio,92*devicePixelRatio,
 "◉ MARKET FEED",["M15    LIVE","PAIRS  6","RISK   1.0%","MODE   WAIT"]);
-
-// forming candle tick
 const cur=candleData[candleData.length-1];
 trend+=(Math.random()-0.5)*0.03;trend=Math.max(-0.5,Math.min(0.5,trend));
 cur.close+=(Math.random()-0.5)*3.2+trend*1.4;
@@ -130,8 +117,6 @@ candleData.push({open:cur.close,close:cur.close,high:cur.close,low:cur.close});
 candleData.shift();}
 offset=(tick/85)*28*devicePixelRatio;
 const cw=17*devicePixelRatio,gap=11*devicePixelRatio,y=v=>baseY-v*devicePixelRatio;
-
-// EMA line glow
 ctx.shadowColor="#d4af37";ctx.shadowBlur=10*devicePixelRatio;
 ctx.strokeStyle="#d4af37";ctx.lineWidth=2.5*devicePixelRatio;ctx.beginPath();
 let emaVal=candleData[0].close;
@@ -139,8 +124,6 @@ candleData.forEach((c,i)=>{emaVal=c.close*0.14+emaVal*0.86;
 const x=i*(cw+gap)-offset+cw/2;
 i===0?ctx.moveTo(x,y(emaVal)):ctx.lineTo(x,y(emaVal));});
 ctx.stroke();ctx.shadowBlur=0;
-
-// candles
 candleData.forEach((c,i)=>{const x=i*(cw+gap)-offset,up=c.close>=c.open;
 const col=up?"#00e676":"#ff5252";
 ctx.strokeStyle=col;ctx.fillStyle=col;ctx.lineWidth=2*devicePixelRatio;
@@ -148,15 +131,11 @@ ctx.beginPath();ctx.moveTo(x+cw/2,y(c.high));ctx.lineTo(x+cw/2,y(c.low));ctx.str
 const top=y(Math.max(c.open,c.close));
 const h=Math.max(3*devicePixelRatio,Math.abs(c.close-c.open)*devicePixelRatio);
 ctx.fillRect(x,top,cw,h);});
-
-// scanning line
 scanX+=2.2*devicePixelRatio;if(scanX>W)scanX=0;
 const sg=ctx.createLinearGradient(scanX-40*devicePixelRatio,0,scanX,0);
 sg.addColorStop(0,"rgba(0,230,118,0)");sg.addColorStop(1,"rgba(0,230,118,.28)");
 ctx.fillStyle=sg;ctx.fillRect(scanX-40*devicePixelRatio,0,40*devicePixelRatio,H);
 ctx.fillStyle="rgba(0,230,118,.8)";ctx.fillRect(scanX,0,1.5*devicePixelRatio,H);
-
-// live price line, crosshair, pulsing dot
 const lastX=(candleData.length-1)*(cw+gap)-offset+cw/2,lastY=y(cur.close);
 ctx.setLineDash([6*devicePixelRatio,6*devicePixelRatio]);
 ctx.strokeStyle=cur.close>=cur.open?"rgba(0,230,118,.7)":"rgba(255,82,82,.7)";
@@ -176,15 +155,11 @@ ctx.fillText("● LIVE",14*devicePixelRatio,H-14*devicePixelRatio);
 ctx.fillStyle="#d4af37";
 ctx.fillText("TARGET LOCK "+(92+Math.sin(frame*0.05)*5).toFixed(0)+"%",
 W-150*devicePixelRatio,H-14*devicePixelRatio);
-
-// HUD corners
 corner(8*devicePixelRatio,8*devicePixelRatio,1,1);
 corner(W-8*devicePixelRatio,8*devicePixelRatio,-1,1);
 corner(8*devicePixelRatio,H-8*devicePixelRatio,1,-1);
 corner(W-8*devicePixelRatio,H-8*devicePixelRatio,-1,-1);
-
-requestAnimationFrame(drawIntro);
-}
+requestAnimationFrame(drawIntro);}
 drawIntro();
 function enterApp(){document.getElementById("intro").classList.add("hide");}
 setTimeout(enterApp,9000);
@@ -205,31 +180,27 @@ function calcLot(){const bal=+document.getElementById("bal").value;
 const risk=+document.getElementById("risk").value,sl=+document.getElementById("slpips").value;
 const riskMoney=bal*risk/100,lot=sl>0?riskMoney/(sl*10):0;
 document.getElementById("lotOut").innerText="Risk $"+riskMoney.toFixed(2)+" | Lot "+lot.toFixed(2);}
-
 function ema(v,p){const k=2/(p+1);let r=v[0];for(let i=1;i<v.length;i++)r=v[i]*k+r*(1-k);return r;}
 
-// Remove weekend, Christmas/New Year, duplicate and tiny flat candles
 function cleanCandles(candles){
- const out=[];
- for(const c of candles){
-  const range=c.high-c.low;
-  if(range<=0) continue;
-  if(range<=c.close*0.00002) continue; // tiny flat candle
-  const d=new Date(c.datetime.replace(" ","T")+"Z");
-  const day=d.getUTCDay(),hour=d.getUTCHours();
-  const md=(d.getUTCMonth()+1)*100+d.getUTCDate();
-  if(day===6) continue;
-  if(day===0&&hour<21) continue;
-  if(day===5&&hour>=22) continue;
-  if(md===1225||md===101) continue;          // Christmas, New Year
-  if(md===1224&&hour>=18) continue;          // Christmas Eve early close
-  if(md===1231&&hour>=18) continue;          // New Year Eve early close
-  const prev=out[out.length-1];
-  if(prev&&c.close===prev.close&&c.high===prev.high&&c.low===prev.low) continue;
-  out.push(c);
- }
- return out;
-}
+const out=[];
+for(const c of candles){
+const range=c.high-c.low;
+if(range<=0)continue;
+if(range<=c.close*0.00002)continue;
+const d=new Date(c.datetime.replace(" ","T")+"Z");
+const day=d.getUTCDay(),hour=d.getUTCHours();
+const md=(d.getUTCMonth()+1)*100+d.getUTCDate();
+if(day===6)continue;
+if(day===0&&hour<21)continue;
+if(day===5&&hour>=22)continue;
+if(md===1225||md===101)continue;
+if(md===1224&&hour>=18)continue;
+if(md===1231&&hour>=18)continue;
+const prev=out[out.length-1];
+if(prev&&c.close===prev.close&&c.high===prev.high&&c.low===prev.low)continue;
+out.push(c);}
+return out;}
 
 function indicators(candles){
 const closes=candles.map(c=>c.close);
@@ -265,6 +236,51 @@ ema20:x.ema20,ema50:x.ema50,adx:x.adx,atr:x.atr,entry:price,
 sl:signal==="BUY"?price-dist:price+dist,
 tp:signal==="BUY"?price+dist*1.5:price-dist*1.5};}
 
+// ===== AUTO SCAN =====
+let autoOn=false,autoTimer=null,countTimer=null,lastSignals={};
+function nextQuarter(){
+const now=new Date(),next=new Date(now);
+next.setSeconds(5,0);
+next.setMinutes(Math.floor(now.getMinutes()/15)*15+15);
+return next;}
+function beep(){
+try{const ac=new(window.AudioContext||window.webkitAudioContext)();
+const o=ac.createOscillator(),g=ac.createGain();
+o.frequency.value=880;o.connect(g);g.connect(ac.destination);
+g.gain.setValueAtTime(0.25,ac.currentTime);
+o.start();o.stop(ac.currentTime+0.45);}catch(e){}}
+function alertSignal(r){
+const f=n=>n.toFixed(r.digits);
+const text=`🎯 PPP Sniper ${r.signal} ${r.pair} Entry ${f(r.entry)} SL ${f(r.sl)} TP ${f(r.tp)} Confirm TradingView`;
+document.getElementById("autoMsg").innerText=text;
+if(navigator.vibrate)navigator.vibrate([250,120,250,120,400]);
+beep();
+if("Notification"in window&&Notification.permission==="granted"){
+new Notification("🎯 PPP Sniper "+r.signal+" "+r.pair,{body:text});}}
+async function toggleAuto(){
+autoOn=!autoOn;
+const btn=document.getElementById("autoBtn");
+btn.innerText="AUTO SCAN: "+(autoOn?"ON":"OFF");
+btn.classList.toggle("on",autoOn);
+if(!autoOn){clearTimeout(autoTimer);clearInterval(countTimer);
+document.getElementById("autoMsg").innerText="Auto scan off";return;}
+if("Notification"in window&&Notification.permission==="default"){
+await Notification.requestPermission();}
+await scan();
+scheduleAuto();}
+function scheduleAuto(){
+if(!autoOn)return;
+const next=nextQuarter();
+clearInterval(countTimer);
+countTimer=setInterval(()=>{
+const ms=next-new Date();
+if(ms<=0){clearInterval(countTimer);return;}
+const m=Math.floor(ms/60000),s=Math.floor(ms%60000/1000);
+document.getElementById("autoMsg").innerText=
+"⏱ Next auto scan in "+m+":"+String(s).padStart(2,"0")+" at candle close";
+},500);
+autoTimer=setTimeout(async()=>{await scan();scheduleAuto();},next-new Date());}
+
 async function scan(){
 const key=document.getElementById("key").value.trim(),
 msg=document.getElementById("msg"),grid=document.getElementById("grid");
@@ -282,6 +298,11 @@ const raw=data.values.map(v=>({
 datetime:v.datetime,open:+v.open,high:+v.high,low:+v.low,close:+v.close}));
 const candles=cleanCandles(raw);
 const r=calculate(item,candles),cls=r.signal.toLowerCase(),f=n=>n.toFixed(item.digits);
+
+// alert only on new BUY/SELL change
+if(autoOn&&r.signal!=="WAIT"&&lastSignals[r.pair]!==r.signal)alertSignal(r);
+lastSignals[r.pair]=r.signal;
+
 grid.innerHTML+=`<div class="card"><div class="pair">🎯 ${r.pair}</div>
 <span class="label">Signal:</span> <span class="${cls}">${r.signal}</span><br>
 <span class="label">Price:</span> ${f(r.price)}<br>
