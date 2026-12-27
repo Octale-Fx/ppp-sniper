@@ -3,12 +3,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>PPP Sniper v12.3</title>
+<title>PPP Sniper v12.4</title>
 <style>
 body{margin:0;font-family:Arial,sans-serif;background:#050505;color:#eee;padding:14px}
 #intro{position:fixed;inset:0;background:#000;z-index:99;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .7s}
 #intro.hide{opacity:0;pointer-events:none}
-#candles{width:100%;height:46vh}
+#candles{width:100%;height:48vh}
 .logo{font-size:42px;font-weight:bold;color:#d4af37;letter-spacing:2px;text-align:center}
 .tag{color:#fff;text-align:center;margin-top:8px;line-height:1.5}
 .enter{width:auto;padding:14px 34px;margin-top:22px}
@@ -31,7 +31,7 @@ button{width:100%;padding:15px;border:0;border-radius:12px;background:#d4af37;co
 <button class="enter" onclick="enterApp()">ENTER</button>
 </div>
 
-<h1>🎯 PPP SNIPER v12.3</h1>
+<h1>🎯 PPP SNIPER v12.4</h1>
 <div class="sub">M15 Trend + ADX + ATR<br>Wait for confirmation. No confirmation, no trade.</div>
 
 <div class="box">
@@ -54,32 +54,92 @@ button{width:100%;padding:15px;border:0;border-radius:12px;background:#d4af37;co
 <div id="grid"></div>
 
 <script>
+// LIVE CHART INTRO: last candle forms tick by tick
 const cv=document.getElementById("candles"),ctx=cv.getContext("2d");
-let W,H,candleData=[],offset=0,baseY=0,price=0;
-function resize(){W=cv.width=cv.offsetWidth*devicePixelRatio;H=cv.height=cv.offsetHeight*devicePixelRatio;baseY=H*0.55;}
+let W,H,offset=0,baseY=0,tick=0,pulse=0;
+let livePrice=0,trend=0.12;
+const candleData=[];
+function resize(){W=cv.width=cv.offsetWidth*devicePixelRatio;
+H=cv.height=cv.offsetHeight*devicePixelRatio;baseY=H*0.58;}
 resize();addEventListener("resize",resize);
-for(let i=0;i<70;i++){const open=price;price+=(Math.random()-0.46)*34;
-candleData.push({open,close:price,high:Math.max(open,price)+Math.random()*18,low:Math.min(open,price)-Math.random()*18});}
+
+for(let i=0;i<55;i++){
+ const open=livePrice;
+ trend+=(Math.random()-0.5)*0.08;
+ trend=Math.max(-0.45,Math.min(0.45,trend));
+ livePrice+=(Math.random()-0.5)*22+trend*22;
+ candleData.push({open,close:livePrice,
+ high:Math.max(open,livePrice)+Math.random()*14,
+ low:Math.min(open,livePrice)-Math.random()*14});
+}
+// forming candle
+candleData.push({open:livePrice,close:livePrice,high:livePrice,low:livePrice});
+
 function drawIntro(){
-ctx.clearRect(0,0,W,H);ctx.strokeStyle="rgba(212,175,55,.18)";
-for(let y=0;y<H;y+=42*devicePixelRatio){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
-const cw=18*devicePixelRatio,gap=10*devicePixelRatio;offset+=1.1*devicePixelRatio;
-if(offset>cw+gap){offset=0;const open=candleData[candleData.length-1].close;
-const close=open+(Math.random()-0.46)*34;
-candleData.push({open,close,high:Math.max(open,close)+Math.random()*18,low:Math.min(open,close)-Math.random()*18});
-candleData.shift();}
-candleData.forEach((c,i)=>{const x=i*(cw+gap)-offset,up=c.close>=c.open;
-ctx.strokeStyle=up?"#00e676":"#ff5252";ctx.fillStyle=up?"#00e676":"#ff5252";
-ctx.lineWidth=2*devicePixelRatio;ctx.beginPath();
-ctx.moveTo(x+cw/2,baseY-c.high*devicePixelRatio);
-ctx.lineTo(x+cw/2,baseY-c.low*devicePixelRatio);ctx.stroke();
-const top=baseY-Math.max(c.open,c.close)*devicePixelRatio;
-const h=Math.max(4*devicePixelRatio,Math.abs(c.close-c.open)*devicePixelRatio);
-ctx.fillRect(x,top,cw,h);});
-requestAnimationFrame(drawIntro);}
+ ctx.clearRect(0,0,W,H);
+ ctx.strokeStyle="rgba(212,175,55,.16)";ctx.lineWidth=1;
+ for(let y=0;y<H;y+=42*devicePixelRatio){
+  ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
+
+ // tick the forming candle
+ tick++;pulse+=0.12;
+ const cur=candleData[candleData.length-1];
+ trend+=(Math.random()-0.5)*0.03;
+ trend=Math.max(-0.5,Math.min(0.5,trend));
+ cur.close+=(Math.random()-0.5)*3.2+trend*1.4;
+ cur.high=Math.max(cur.high,cur.close);
+ cur.low=Math.min(cur.low,cur.close);
+
+ // every ~1.4 seconds, close candle and start new one, scroll left
+ if(tick>85){
+  tick=0;
+  candleData.push({open:cur.close,close:cur.close,high:cur.close,low:cur.close});
+  candleData.shift();
+ }
+ offset=(tick/85)*28*devicePixelRatio;
+
+ const cw=17*devicePixelRatio,gap=11*devicePixelRatio;
+ const y=v=>baseY-v*devicePixelRatio;
+
+ // EMA line
+ ctx.strokeStyle="#d4af37";ctx.lineWidth=2.5*devicePixelRatio;
+ ctx.beginPath();
+ let emaVal=candleData[0].close;
+ candleData.forEach((c,i)=>{
+  emaVal=c.close*0.14+emaVal*0.86;
+  const x=i*(cw+gap)-offset+cw/2;
+  i===0?ctx.moveTo(x,y(emaVal)):ctx.lineTo(x,y(emaVal));
+ });
+ ctx.stroke();
+
+ // candles
+ candleData.forEach((c,i)=>{
+  const x=i*(cw+gap)-offset,up=c.close>=c.open;
+  const col=up?"#00e676":"#ff5252";
+  ctx.strokeStyle=col;ctx.fillStyle=col;ctx.lineWidth=2*devicePixelRatio;
+  ctx.beginPath();ctx.moveTo(x+cw/2,y(c.high));ctx.lineTo(x+cw/2,y(c.low));ctx.stroke();
+  const top=y(Math.max(c.open,c.close));
+  const h=Math.max(3*devicePixelRatio,Math.abs(c.close-c.open)*devicePixelRatio);
+  ctx.fillRect(x,top,cw,h);
+ });
+
+ // live price line + pulsing dot
+ const lastX=(candleData.length-1)*(cw+gap)-offset+cw/2;
+ const lastY=y(cur.close);
+ ctx.setLineDash([6*devicePixelRatio,6*devicePixelRatio]);
+ ctx.strokeStyle=cur.close>=cur.open?"rgba(0,230,118,.7)":"rgba(255,82,82,.7)";
+ ctx.beginPath();ctx.moveTo(0,lastY);ctx.lineTo(W,lastY);ctx.stroke();
+ ctx.setLineDash([]);
+ const r=(5+Math.sin(pulse)*2)*devicePixelRatio;
+ ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(lastX,lastY,r,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle="#d4af37";ctx.font=`bold ${15*devicePixelRatio}px Arial`;
+ ctx.fillText("LIVE",14*devicePixelRatio,26*devicePixelRatio);
+
+ requestAnimationFrame(drawIntro);
+}
 drawIntro();
 function enterApp(){document.getElementById("intro").classList.add("hide");}
-setTimeout(enterApp,6000);
+setTimeout(enterApp,8000);
 
 const PAIRS=[
 {pair:"XAUUSD",symbol:"XAU/USD",minDist:3.0,digits:2},
@@ -99,6 +159,19 @@ document.getElementById("lotOut").innerText="Risk $"+riskMoney.toFixed(2)+" | Lo
 
 function ema(v,p){const k=2/(p+1);let r=v[0];for(let i=1;i<v.length;i++)r=v[i]*k+r*(1-k);return r;}
 
+// Remove weekend + flat fake candles
+function cleanCandles(candles){
+ return candles.filter(c=>{
+  if(c.high===c.low) return false;
+  const d=new Date(c.datetime.replace(" ","T")+"Z");
+  const day=d.getUTCDay(),hour=d.getUTCHours();
+  if(day===6) return false;                 // Saturday
+  if(day===0&&hour<21) return false;        // Sunday before open
+  if(day===5&&hour>=22) return false;       // Friday after close
+  return true;
+ });
+}
+
 function indicators(candles){
 const closes=candles.map(c=>c.close);
 const tr=[],pd=[],md=[];
@@ -107,7 +180,6 @@ const c=candles[i],p=candles[i-1];
 tr.push(Math.max(c.high-c.low,Math.abs(c.high-p.close),Math.abs(c.low-p.close)));
 const up=c.high-p.high,down=p.low-c.low;
 pd.push(up>down&&up>0?up:0);md.push(down>up&&down>0?down:0);}
-
 let trS=tr.slice(0,14).reduce((a,b)=>a+b,0);
 let pdS=pd.slice(0,14).reduce((a,b)=>a+b,0);
 let mdS=md.slice(0,14).reduce((a,b)=>a+b,0);
@@ -117,7 +189,6 @@ dxHist.push(100*Math.abs(pdi-mdi)/(pdi+mdi));}
 pushDX();
 for(let i=14;i<tr.length;i++){
 trS=trS-trS/14+tr[i];pdS=pdS-pdS/14+pd[i];mdS=mdS-mdS/14+md[i];pushDX();}
-
 let adx=dxHist.slice(0,14).reduce((a,b)=>a+b,0)/14;
 for(let i=14;i<dxHist.length;i++)adx=((adx*13)+dxHist[i])/14;
 return{ema20:ema(closes,20),ema50:ema(closes,50),adx,atr:trS/14};}
@@ -148,14 +219,15 @@ encodeURIComponent(item.symbol)+
 encodeURIComponent(key);
 const data=await(await fetch(url)).json();
 if(!data.values)throw new Error(data.message||"No data");
-const candles=data.values.map(v=>({
+const raw=data.values.map(v=>({
 datetime:v.datetime,open:+v.open,high:+v.high,low:+v.low,close:+v.close}));
+const candles=cleanCandles(raw);
 const r=calculate(item,candles),cls=r.signal.toLowerCase(),f=n=>n.toFixed(item.digits);
 grid.innerHTML+=`<div class="card"><div class="pair">🎯 ${r.pair}</div>
 <span class="label">Signal:</span> <span class="${cls}">${r.signal}</span><br>
 <span class="label">Price:</span> ${f(r.price)}<br>
 <span class="label">Last candle:</span> ${candles[candles.length-1].datetime} UTC<br>
-<span class="label">Candles:</span> ${candles.length}<br>
+<span class="label">Candles:</span> ${candles.length} clean / ${raw.length} raw<br>
 <span class="label">Trend:</span> ${r.trend}<br>
 <span class="label">EMA20:</span> ${f(r.ema20)}<br>
 <span class="label">EMA50:</span> ${f(r.ema50)}<br>
