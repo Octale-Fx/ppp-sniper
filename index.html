@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>PPP Sniper</title>
+<title>PPP Sniper v3</title>
 <style>
 body{margin:0;font-family:Arial,sans-serif;background:#050505;color:#eee;padding:16px}
 h1{color:#00e676;text-align:center;margin:8px 0 2px}
@@ -19,7 +19,7 @@ label{color:#aaa;font-size:14px}
 </style>
 </head>
 <body>
-<h1>🎯 PPP SNIPER</h1>
+<h1>🎯 PPP SNIPER v3</h1>
 <div class="sub">M15 Trend + ADX + ATR Sniper</div>
 
 <div class="box">
@@ -42,6 +42,17 @@ label{color:#aaa;font-size:14px}
 <div id="grid"></div>
 
 <script>
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.getRegistrations().then(function(rs){
+    rs.forEach(function(r){r.unregister();});
+  });
+}
+if(window.caches){
+  caches.keys().then(function(ks){
+    ks.forEach(function(k){caches.delete(k);});
+  });
+}
+
 const pairs=[['XAUUSD','XAU/USD',2,3],['USDCAD','USD/CAD',5,0.002],['GBPJPY','GBP/JPY',3,0.3],['GBPUSD','GBP/USD',5,0.002],['EURUSD','EUR/USD',5,0.0018],['AUDUSD','AUD/USD',5,0.0018]];
 const msg=document.getElementById('msg');
 const grid=document.getElementById('grid');
@@ -75,7 +86,7 @@ function adxAtr(h,l,c,n){
   let sm=mdm.slice(0,n).reduce((a,b)=>a+b,0);
   const dxs=[];
   function dx(){
-    const pdi=100*sp/str,mdi=100*sm/str;
+    const pdi=str?100*sp/str:0,mdi=str?100*sm/str:0;
     return (pdi+mdi)===0?0:100*Math.abs(pdi-mdi)/(pdi+mdi);
   }
   dxs.push(dx());
@@ -100,7 +111,7 @@ async function scan(){
   if(!key){msg.textContent='Paste key, SAVE, then SCAN';return;}
   grid.innerHTML='';
   for(const pair of pairs){
-    const name=pair[0],sym=pair[1],dec=pair[2];
+    const name=pair[0],sym=pair[1],dec=pair[2],minDist=pair[3];
     msg.textContent='Scanning '+name+'...';
     try{
       const url='https://api.twelvedata.com/time_series?symbol='+encodeURIComponent(sym)+'&interval=15min&outputsize=100&apikey='+encodeURIComponent(key);
@@ -112,18 +123,21 @@ async function scan(){
       const h=v.map(x=>parseFloat(x.high));
       const l=v.map(x=>parseFloat(x.low));
       const price=c[c.length-1];
+      const candleTime=v[v.length-1].datetime||'';
       const e20=ema(c,20),e50=ema(c,50);
+      const gap=Math.abs(e20-e50);
       const res=adxAtr(h,l,c,14);
       const bullish=e20>e50;
+      const strongTrend=res.adx>=25&&gap>=minDist*0.25;
       let sig='WAIT',cls='wait',trade='';
-      if(res.adx>=25&&bullish&&price>e20)sig='BUY';
-      if(res.adx>=25&&!bullish&&price<e20)sig='SELL';
+      if(strongTrend&&bullish&&price>e20)sig='BUY';
+      if(strongTrend&&!bullish&&price<e20)sig='SELL';
       if(sig==='BUY')cls='buy';
       if(sig==='SELL')cls='sell';
       if(sig==='WAIT'){
-        trade='<b>No trade: wait ADX 25+ and price confirm EMA20</b>';
+        trade='<b>No trade: need ADX 25+, EMA gap, price confirm EMA20</b>';
       }else{
-        const dist=Math.max(res.atr*1.5,pair[3]);
+        const dist=Math.max(res.atr*1.5,minDist);
         const sl=sig==='BUY'?price-dist:price+dist;
         const tp=sig==='BUY'?price+dist*1.5:price-dist*1.5;
         trade='<b>Entry '+price.toFixed(dec)+'<br>SL '+sl.toFixed(dec)+'<br>TP '+tp.toFixed(dec)+'<br>Risk:Reward 1:1.5</b>';
@@ -131,8 +145,10 @@ async function scan(){
       grid.innerHTML+='<div class="card"><div class="pair">'+name+'</div>'
         +'<span class="'+cls+'">'+sig+'</span><br>'
         +'Price '+price.toFixed(dec)+'<br>'
+        +'Candle '+candleTime+'<br>'
         +'Trend '+(bullish?'BULLISH':'BEARISH')+'<br>'
         +'EMA20 '+e20.toFixed(dec)+' | EMA50 '+e50.toFixed(dec)+'<br>'
+        +'EMA Gap '+gap.toFixed(dec)+'<br>'
         +'ADX '+res.adx.toFixed(1)+' | ATR '+res.atr.toFixed(dec)+'<br>'
         +trade+'</div>';
     }catch(e){
@@ -140,7 +156,7 @@ async function scan(){
     }
     await new Promise(r=>setTimeout(r,400));
   }
-  msg.textContent='✅ Scan complete';
+  msg.textContent='✅ Scan complete v3';
 }
 
 function calc(){
@@ -154,10 +170,6 @@ function calc(){
   let txt='Risk $'+riskAmt.toFixed(2)+'<br>Lot '+lot.toFixed(3);
   if(lot<0.01)txt+='<br>⚠️ Below 0.01 minimum, use 0.01 = risk $'+(0.01*sl*10).toFixed(2);
   out.innerHTML=txt;
-}
-
-if('serviceWorker' in navigator){
-  navigator.serviceWorker.register('sw.js').catch(function(){});
 }
 </script>
 </body>
