@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>PPP Sniper v9</title>
+<title>PPP Sniper v10</title>
 <style>
 body{margin:0;font-family:Arial,sans-serif;background:#050505;color:#eee;padding:16px}
 h1{color:#00e676;text-align:center;margin:8px 0 2px}
@@ -31,7 +31,7 @@ label{color:#aaa;font-size:14px}
 <button onclick="enterApp()">ENTER SNIPER</button>
 </div>
 
-<h1>🎯 PPP SNIPER v9</h1>
+<h1>🎯 PPP SNIPER v10</h1>
 <div class="sub">M15 Trend + ADX + ATR Sniper</div>
 
 <div class="box">
@@ -153,6 +153,7 @@ async function scan(){
   grid.innerHTML='';
   for(const pair of pairs){
     const name=pair[0],sym=pair[1],dec=pair[2],minDist=pair[3];
+    const minRange=minDist*0.1;
     msg.textContent='Scanning '+name+'...';
     try{
       const url='https://api.twelvedata.com/time_series?symbol='+encodeURIComponent(sym)+'&interval=15min&outputsize=1000&timezone=Africa/Nairobi&apikey='+encodeURIComponent(key);
@@ -160,8 +161,16 @@ async function scan(){
       const j=await r.json();
       if(!j.values)throw new Error(j.message||'No data');
       const all=j.values.slice().reverse();
-      const closed=weekend;
-      const v=all.filter(x=>isWeekday(x.datetime)).slice(-300);
+      let v=all.filter(x=>isWeekday(x.datetime));
+      let trimmed=0;
+      while(v.length>100){
+        const last=v[v.length-1];
+        const range=parseFloat(last.high)-parseFloat(last.low);
+        if(range>minRange)break;
+        v.pop();trimmed++;
+      }
+      const closed=weekend||trimmed>=4;
+      v=v.slice(-300);
       if(v.length<100)throw new Error('Not enough weekday candles');
       const c=v.map(x=>parseFloat(x.close));
       const h=v.map(x=>parseFloat(x.high));
@@ -179,7 +188,7 @@ async function scan(){
       if(sig==='BUY')cls='buy';
       if(sig==='SELL')cls='sell';
       if(sig==='WAIT'){
-        trade=closed?'<b>⚠️ MARKET CLOSED. Values from last weekday candles. No trade.</b>':'<b>No trade: need ADX 25+, EMA gap, price confirm EMA20</b>';
+        trade=closed?'<b>⚠️ MARKET CLOSED. Values from last real candles. No trade.</b>':'<b>No trade: need ADX 25+, EMA gap, price confirm EMA20</b>';
       }else{
         const dist=Math.max(res.atr*1.5,minDist);
         const sl=sig==='BUY'?price-dist:price+dist;
@@ -189,7 +198,7 @@ async function scan(){
       grid.innerHTML+='<div class="card"><div class="pair">'+name+'</div>'
         +'<span class="'+cls+'">'+sig+'</span><br>'
         +'Price '+price.toFixed(dec)+'<br>'
-        +'Last Weekday Candle '+candleTime+'<br>'
+        +'Last Real Candle '+candleTime+'<br>'
         +'Market '+(closed?'⚠️ CLOSED':'OPEN')+'<br>'
         +'Trend '+(bullish?'BULLISH':'BEARISH')+'<br>'
         +'EMA20 '+e20.toFixed(dec)+' | EMA50 '+e50.toFixed(dec)+'<br>'
@@ -201,7 +210,7 @@ async function scan(){
     }
     await new Promise(r=>setTimeout(r,400));
   }
-  msg.textContent='✅ Scan complete v9';
+  msg.textContent='✅ Scan complete v10';
 }
 function calc(){
   const bal=parseFloat(document.getElementById('bal').value)||0;
